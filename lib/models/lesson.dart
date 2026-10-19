@@ -8,7 +8,7 @@ class Lesson {
   final int duration;
   final String difficulty;
   final String? imageUrl;
-  final bool isCustom; // ✅ KÜÇÜK HARF
+  final bool isCustom;
 
   Lesson({
     required this.id,

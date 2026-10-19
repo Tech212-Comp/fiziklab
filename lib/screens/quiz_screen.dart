@@ -23,15 +23,16 @@ class _QuizScreenState extends State<QuizScreen> {
   int _currentIndex = 0;
   int _correctCount = 0;
   int _wrongCount = 0;
-  int _streak = 0; // 🔥 Üst üste doğru sayısı
+  int _firstTryCorrect = 0; // İlk denemede doğru yapılan sorular
+  int _streak = 0;
   int _maxStreak = 0;
-  int _fastAnswers = 0; // 🔥 Hızlı cevap sayısı
+  int _fastAnswers = 0;
   bool _answered = false;
   int? _selectedOption;
   Set<int> _wrongAttempts = {};
   bool _isWrongAnswer = false;
   DateTime _questionStartTime = DateTime.now();
-  String _feedbackMessage = ''; // 🔥 Anlık mesaj
+  String _feedbackMessage = '';
 
   @override
   void initState() {
@@ -53,11 +54,14 @@ class _QuizScreenState extends State<QuizScreen> {
     try {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) return;
-      await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .update({
         'score': FieldValue.increment(points),
       });
     } catch (e) {
-      debugPrint('❌ Puan güncellenemedi: $e');
+      debugPrint('Puan güncellenemedi: $e');
     }
   }
 
@@ -84,13 +88,11 @@ class _QuizScreenState extends State<QuizScreen> {
     return false;
   }
 
-  // 🔥 Hızlı cevap kontrolü (5 saniyeden kısa)
   bool _isFastAnswer() {
     final elapsed = DateTime.now().difference(_questionStartTime).inSeconds;
     return elapsed <= 5;
   }
 
-  // 🔥 Rastgele motivasyon mesajı
   String _getRandomMessage(List<String> messages) {
     messages.shuffle();
     return messages.first;
@@ -103,17 +105,20 @@ class _QuizScreenState extends State<QuizScreen> {
     setState(() {
       _selectedOption = idx;
       if (idx == question.correctAnswer) {
-        // ✅ DOĞRU CEVAP
         _answered = true;
         _isWrongAnswer = false;
         _correctCount++;
         _streak++;
         if (_streak > _maxStreak) _maxStreak = _streak;
 
-        // Hızlı cevap bonusu
+        // İlk denemede doğru mu?
+        if (_wrongAttempts.isEmpty) {
+          _firstTryCorrect++;
+        }
+
         if (_isFastAnswer() && _wrongAttempts.isEmpty) {
           _fastAnswers++;
-          _addScore(12); // 10 + 2 bonus
+          _addScore(12);
           _feedbackMessage = '⚡ Hızlı cevap! +12 puan';
         } else {
           _addScore(10);
@@ -125,11 +130,10 @@ class _QuizScreenState extends State<QuizScreen> {
           ]);
         }
       } else {
-        // ❌ YANLIŞ CEVAP
         _isWrongAnswer = true;
         _wrongAttempts.add(idx);
         _wrongCount++;
-        _streak = 0; // Seriyi sıfırla
+        _streak = 0;
         _addScore(-5);
         _feedbackMessage = _getRandomMessage([
           '💪 Neredeyse!',
@@ -170,6 +174,11 @@ class _QuizScreenState extends State<QuizScreen> {
         _streak++;
         if (_streak > _maxStreak) _maxStreak = _streak;
 
+        // İlk denemede doğru mu?
+        if (_wrongAttempts.isEmpty) {
+          _firstTryCorrect++;
+        }
+
         if (_isFastAnswer() && _wrongAttempts.isEmpty) {
           _fastAnswers++;
           _addScore(12);
@@ -180,6 +189,7 @@ class _QuizScreenState extends State<QuizScreen> {
         }
       } else {
         _isWrongAnswer = true;
+        _wrongAttempts.add(0);
         _wrongCount++;
         _streak = 0;
         _addScore(-5);
@@ -222,26 +232,28 @@ class _QuizScreenState extends State<QuizScreen> {
     _showResult(totalQuestions);
   }
 
-  // 🔥 GELİŞTİRİLMİŞ SONUÇ EKRANI
   void _showResult(int totalQuestions) {
-    final double successRate =
-    totalQuestions > 0 ? (_correctCount / totalQuestions) * 100 : 0;
+    // İlk deneme başarı oranı
+    final double firstTryRate = totalQuestions > 0
+        ? (_firstTryCorrect / totalQuestions) * 100
+        : 0;
+
     String title;
     IconData icon;
     Color color;
     String subtitle;
 
-    if (_wrongCount == 0) {
+    if (firstTryRate == 100) {
       title = 'Mükemmel! 🏆';
       subtitle = 'Hiç hata yapmadın, efsanesin!';
       icon = Icons.emoji_events;
       color = Colors.amber;
-    } else if (successRate >= 80) {
+    } else if (firstTryRate >= 80) {
       title = 'Harika! 🎉';
       subtitle = 'Çok iyi gidiyorsun!';
       icon = Icons.star;
       color = Colors.green;
-    } else if (successRate >= 50) {
+    } else if (firstTryRate >= 50) {
       title = 'İyi İş! 👍';
       subtitle = 'Biraz daha pratikle mükemmel olacak.';
       icon = Icons.thumb_up;
@@ -263,11 +275,10 @@ class _QuizScreenState extends State<QuizScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Büyük ikon
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.15),
+                  color: color.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(icon, color: color, size: 50),
@@ -275,13 +286,14 @@ class _QuizScreenState extends State<QuizScreen> {
               const SizedBox(height: 16),
               Text(title,
                   style: TextStyle(
-                      fontSize: 24, fontWeight: FontWeight.bold, color: color)),
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: color)),
               const SizedBox(height: 6),
               Text(subtitle,
                   style: const TextStyle(fontSize: 13, color: Colors.grey),
                   textAlign: TextAlign.center),
               const SizedBox(height: 20),
-              // İstatistik kutuları
               Row(
                 children: [
                   Expanded(
@@ -296,7 +308,7 @@ class _QuizScreenState extends State<QuizScreen> {
                     child: _statBox(
                         icon: Icons.cancel,
                         color: Colors.red,
-                        label: 'Yanlış',
+                        label: 'Yanlış Deneme',
                         value: '$_wrongCount'),
                   ),
                 ],
@@ -322,7 +334,6 @@ class _QuizScreenState extends State<QuizScreen> {
                 ],
               ),
               const SizedBox(height: 12),
-              // Toplam puan
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
@@ -345,8 +356,10 @@ class _QuizScreenState extends State<QuizScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              Text('Başarı Oranı: %${successRate.toStringAsFixed(0)}',
-                  style: const TextStyle(fontSize: 14, color: Colors.grey)),
+              Text(
+                'İlk Deneme Başarısı: %${firstTryRate.toStringAsFixed(0)}',
+                style: const TextStyle(fontSize: 14, color: Colors.grey),
+              ),
             ],
           ),
         ),
@@ -372,7 +385,8 @@ class _QuizScreenState extends State<QuizScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
-          color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
+          color: color.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(12)),
       child: Column(
         children: [
           Icon(icon, color: color, size: 24),
@@ -398,7 +412,9 @@ class _QuizScreenState extends State<QuizScreen> {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
-          if (snapshot.hasError || !snapshot.hasData || snapshot.data!.isEmpty) {
+          if (snapshot.hasError ||
+              !snapshot.hasData ||
+              snapshot.data!.isEmpty) {
             return const Center(child: Text('Bu ders için soru bulunamadı.'));
           }
           final questions = snapshot.data!;
@@ -412,18 +428,17 @@ class _QuizScreenState extends State<QuizScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 🔥 İLERLEME ÇUBUĞU
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: LinearProgressIndicator(
                     value: (_currentIndex + 1) / questions.length,
                     backgroundColor: Colors.grey.shade200,
-                    valueColor: const AlwaysStoppedAnimation<Color>(Colors.blue),
+                    valueColor:
+                    const AlwaysStoppedAnimation<Color>(Colors.blue),
                     minHeight: 8,
                   ),
                 ),
                 const SizedBox(height: 12),
-                // Üst bilgi
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -434,7 +449,6 @@ class _QuizScreenState extends State<QuizScreen> {
                     ),
                     Row(
                       children: [
-                        // 🔥 Seri göstergesi
                         if (_streak >= 2)
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -456,7 +470,6 @@ class _QuizScreenState extends State<QuizScreen> {
                             ),
                           ),
                         const SizedBox(width: 8),
-                        // Anlık puan
                         Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 10, vertical: 4),
@@ -475,13 +488,11 @@ class _QuizScreenState extends State<QuizScreen> {
                   ],
                 ),
                 const SizedBox(height: 20),
-                // Soru metni
                 Text(question.question,
                     style: const TextStyle(
                         fontSize: 20, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 20),
 
-                // 🔥 FEEDBACK MESAJI (doğru/yanlış anlık)
                 if (_feedbackMessage.isNotEmpty && _answered)
                   Container(
                     width: double.infinity,
@@ -514,7 +525,6 @@ class _QuizScreenState extends State<QuizScreen> {
                   ),
                 const SizedBox(height: 12),
 
-                // Şıklar
                 if (question.type == 'multiple_choice' ||
                     question.type == 'true_false')
                   ...question.options.asMap().entries.map((entry) {
@@ -581,12 +591,14 @@ class _QuizScreenState extends State<QuizScreen> {
                                 : null,
                           ),
                           enabled: !_answered,
-                          onSubmitted: (_) => _checkFillBlankAnswer(question),
+                          onSubmitted: (_) =>
+                              _checkFillBlankAnswer(question),
                         ),
                         const SizedBox(height: 12),
                         if (!_answered)
                           ElevatedButton(
-                            onPressed: () => _checkFillBlankAnswer(question),
+                            onPressed: () =>
+                                _checkFillBlankAnswer(question),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.blue,
                               minimumSize: const Size(double.infinity, 50),
@@ -616,7 +628,8 @@ class _QuizScreenState extends State<QuizScreen> {
                       _currentIndex < questions.length - 1
                           ? 'Sonraki Soru →'
                           : 'Bitir 🏁',
-                      style: const TextStyle(color: Colors.white, fontSize: 16),
+                      style: const TextStyle(
+                          color: Colors.white, fontSize: 16),
                     ),
                   ),
               ],

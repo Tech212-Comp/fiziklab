@@ -7,7 +7,7 @@ class Question {
   final List<String> options;
   final int correctAnswer;
   final String? correctAnswerText;
-  final List<String> alternativeAnswers; // 🔥 Alternatif cevaplar
+  final List<String> alternativeAnswers;
   final String type;
 
   Question({

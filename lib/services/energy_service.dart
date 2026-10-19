@@ -8,7 +8,7 @@ class EnergyService {
   Future<Map<String, dynamic>?> _getUserData() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
-      debugPrint('❌ Kullanıcı oturumu yok');
+      debugPrint('Kullanıcı oturumu yok');
       return null;
     }
     final doc = await _firestore.collection('users').doc(user.uid).get();
@@ -18,33 +18,33 @@ class EnergyService {
   Future<int> getMaxEnergy() async {
     final data = await _getUserData();
     if (data == null) {
-      debugPrint('⚠️ Veri yok, varsayılan max: 10');
+      debugPrint('Veri yok, varsayılan max: 10');
       return 10;
     }
     final isVip = data['isVip'] as bool? ?? false;
     final max = isVip ? (data['maxEnergy'] as int? ?? 20) : 10;
-    debugPrint('✅ Max enerji: $max (VIP: $isVip)');
+    debugPrint('Max enerji: $max (VIP: $isVip)');
     return max;
   }
 
-  // 🔥 VIP: 15 dakika (900 sn), Normal: 30 dakika (1800 sn)
+  // VIP: 10 dakika (600 sn), Normal: 30 dakika (1800 sn)
   Future<int> getRefillSeconds() async {
     final data = await _getUserData();
     final isVip = data?['isVip'] as bool? ?? false;
-    return isVip ? 900 : 1800;
+    return isVip ? 600 : 1800;
   }
 
   Future<int> getEnergy() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
-      debugPrint('❌ getEnergy: Kullanıcı yok');
+      debugPrint('getEnergy: Kullanıcı yok');
       return 0;
     }
 
     final doc = await _firestore.collection('users').doc(user.uid).get();
     final data = doc.data();
     if (data == null) {
-      debugPrint('❌ getEnergy: Firestore verisi yok');
+      debugPrint('getEnergy: Firestore verisi yok');
       return 0;
     }
 
@@ -61,14 +61,14 @@ class EnergyService {
 
     int newEnergy = (currentEnergy + earned).clamp(0, maxEnergy);
 
-    debugPrint('📊 Enerji: mevcut=$currentEnergy, kazanç=$earned, yeni=$newEnergy, max=$maxEnergy');
+    debugPrint('Enerji: mevcut=$currentEnergy, kazanç=$earned, yeni=$newEnergy, max=$maxEnergy');
 
     if (earned > 0) {
       await _firestore.collection('users').doc(user.uid).update({
         'energy': newEnergy,
         'lastRefill': Timestamp.now(),
       });
-      debugPrint('✅ Firestore güncellendi: energy=$newEnergy');
+      debugPrint('Firestore güncellendi: energy=$newEnergy');
     }
 
     return newEnergy;
@@ -77,29 +77,29 @@ class EnergyService {
   Future<bool> consumeEnergy() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
-      debugPrint('❌ consumeEnergy: Kullanıcı yok');
+      debugPrint('consumeEnergy: Kullanıcı yok');
       return false;
     }
 
     final doc = await _firestore.collection('users').doc(user.uid).get();
     final data = doc.data();
     if (data == null) {
-      debugPrint('❌ consumeEnergy: Firestore verisi yok');
+      debugPrint('consumeEnergy: Firestore verisi yok');
       return false;
     }
 
     final int current = data['energy'] as int? ?? 0;
-    debugPrint('🔋 Enerji harcama denemesi: mevcut=$current');
+    debugPrint('Enerji harcama denemesi: mevcut=$current');
 
     if (current <= 0) {
-      debugPrint('⚠️ Enerji yetersiz');
+      debugPrint('Enerji yetersiz');
       return false;
     }
 
     await _firestore.collection('users').doc(user.uid).update({
       'energy': current - 1,
     });
-    debugPrint('✅ Enerji harcandı: ${current - 1}');
+    debugPrint('Enerji harcandı: ${current - 1}');
     return true;
   }
 
@@ -127,7 +127,7 @@ class EnergyService {
       'adWatchCount': newAdCount + 1,
       'lastAdDate': today,
     });
-    debugPrint('✅ Reklam ile enerji eklendi');
+    debugPrint('Reklam ile enerji eklendi');
     return true;
   }
 }

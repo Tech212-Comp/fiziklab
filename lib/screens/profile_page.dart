@@ -38,7 +38,8 @@ class _ProfilePageState extends State<ProfilePage> {
       _streak = data?['streak'] ?? 0;
       _isVip = data?['isVip'] ?? false;
       _level = (_score ~/ 100) + 1;
-      _completedLessonsCount = (data?['completedLessons'] as List?)?.length ?? 0;
+      _completedLessonsCount =
+          (data?['completedLessons'] as List?)?.length ?? 0;
       _totalQuestions = data?['totalQuestions'] ?? 0;
       _correctAnswers = data?['correctAnswers'] ?? 0;
       _isLoading = false;
@@ -92,7 +93,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Text(
-                    '⭐ VIP',
+                    'VIP Üye',
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),

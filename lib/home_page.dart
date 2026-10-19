@@ -25,7 +25,7 @@ class _HomePageState extends State<HomePage> {
   bool _isEnergyChanging = false;
   bool _isLoading = true;
 
-  // 🔥 Kullanıcı bilgileri
+  // Kullanıcı bilgileri
   String _userEmail = '';
   int _score = 0;
   int _streak = 0;
@@ -33,20 +33,38 @@ class _HomePageState extends State<HomePage> {
   bool _isVip = false;
   int _completedLessonsCount = 0;
 
-  // 🔥 Rastgele fizik bilgisi
+  // Rastgele fizik bilgisi
   static const List<String> _physicsFacts = [
-    'Işık, bir yılda yaklaşık 9.46 trilyon km yol alır.',
+    'Işık, boşlukta saniyede yaklaşık 299.792.458 metre hızla yayılır.',
     'Kara deliklerin olay ufku, ışığın bile kaçamadığı sınırdır.',
-    'Newton\'un 2. yasası: F = m × a',
+    'Newton\'un ikinci yasası: F = m × a',
     'Enerjinin korunumu: Enerji yoktan var edilemez, yok edilemez.',
     'Elektronlar, atom çekirdeğinin etrafında bulut gibi hareket eder.',
     'Ses, boşlukta yayılamaz çünkü mekanik bir dalgadır.',
-    'Bir cismin ağırlığı, yerçekimine bağlı olarak değişir ama kütlesi değişmez.',
+    'Bir cismin ağırlığı yerçekimine bağlı olarak değişir, ancak kütlesi değişmez.',
     'Kuantum dolanıklık, iki parçacığın birbirine anında bağlı olmasıdır.',
-    'Işığın hızı boşlukta saniyede 299.792.458 metredir.',
-    'Evrenin yaşı yaklaşık 13.8 milyar yıldır.',
-    'Atomun %99.9999\'u boşluktur.',
-    'Bir yıldırım, Güneş yüzeyinden 5 kat daha sıcaktır.',
+    'Evrenin yaşı yaklaşık 13,8 milyar yıldır.',
+    'Bir atomun kütlesinin büyük kısmı çekirdeğinde toplanmıştır.',
+    'Yıldırım, Güneş yüzeyinden yaklaşık 5 kat daha sıcaktır.',
+    'Mutlak sıfır, ulaşılabilecek en düşük sıcaklıktır: -273,15 °C.',
+    'Yerçekimi, zamanın akışını yavaşlatır.',
+    'Sesin havadaki hızı yaklaşık 343 metre/saniyedir.',
+    'Ay, Dünya\'dan her yıl yaklaşık 3,8 santimetre uzaklaşır.',
+    'Bir proton, bir elektrondan yaklaşık 1836 kat daha ağırdır.',
+    'Kütleçekim dalgaları ilk kez 2015 yılında LIGO tarafından tespit edildi.',
+    'Jüpiter\'in Büyük Kırmızı Lekesi, Dünya\'dan daha büyüktür.',
+    'Doppler etkisi, hareket eden bir kaynağın dalga frekansındaki değişimdir.',
+    'Newton\'un üçüncü yasası: Her etkiye karşılık eşit ve zıt bir tepki vardır.',
+    'Süper iletkenler, elektrik akımına karşı sıfır direnç gösterir.',
+    'Maxwell denklemleri, ışığın elektromanyetik bir dalga olduğunu ortaya koyar.',
+    'Güneş\'in çekirdek sıcaklığı yaklaşık 15 milyon santigrat derecedir.',
+    'Dünya\'nın manyetik alanı, bizi Güneş rüzgarlarından korur.',
+    'Kuantum tünelleme, Güneş\'in çekirdeğinde enerji üretimini mümkün kılar.',
+    'Bir cismin kinetik enerjisi, hızının karesiyle doğru orantılıdır.',
+    'Vakumda tüy ve kurşun aynı hızda düşer.',
+    'Suyun donma noktası deniz seviyesinde 0 °C, kaynama noktası 100 °C\'dir.',
+    'Kütleçekim, evrendeki dört temel kuvvetten en zayıf olanıdır.',
+    'Bir cismin momentumu, kütlesi ile hızının çarpımına eşittir.',
   ];
 
   String _randomFact = '';
@@ -85,7 +103,8 @@ class _HomePageState extends State<HomePage> {
       _streak = data?['streak'] ?? 0;
       _level = (_score ~/ 100) + 1;
       _isVip = data?['isVip'] ?? false;
-      _completedLessonsCount = (data?['completedLessons'] as List?)?.length ?? 0;
+      _completedLessonsCount =
+          (data?['completedLessons'] as List?)?.length ?? 0;
     });
   }
 
@@ -166,7 +185,7 @@ class _HomePageState extends State<HomePage> {
       context,
       MaterialPageRoute(builder: (context) => const LessonListPage()),
     ).then((_) {
-      // 🔥 Ders listesinden dönünce kullanıcı bilgilerini yenile
+      // Ders listesinden dönünce kullanıcı bilgilerini yenile
       _loadUserInfo();
     });
 
@@ -260,7 +279,8 @@ class _HomePageState extends State<HomePage> {
                     children: [
                       const Text(
                         '⚡ Enerji Merkezi',
-                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                        style:
+                        TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
                       ),
                       IconButton(
                         icon: const Icon(Icons.close),
@@ -304,7 +324,8 @@ class _HomePageState extends State<HomePage> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.flash_on, color: Colors.orange, size: 30),
+                        const Icon(Icons.flash_on,
+                            color: Colors.orange, size: 30),
                         const SizedBox(width: 8),
                         Text(
                           '$_currentEnergy / $_maxEnergy Enerji',
@@ -318,7 +339,8 @@ class _HomePageState extends State<HomePage> {
                   ),
                   const SizedBox(height: 20),
                   ListTile(
-                    leading: const Icon(Icons.star, color: Color(0xFFD4AF37)),
+                    leading:
+                    const Icon(Icons.star, color: Color(0xFFD4AF37)),
                     title: const Text('VIP Satın Al'),
                     subtitle: const Text(
                       '30 gün boyunca: max 20 enerji, 10 dakikada yenilenir.',
@@ -330,7 +352,8 @@ class _HomePageState extends State<HomePage> {
                     },
                   ),
                   ListTile(
-                    leading: const Icon(Icons.play_circle_fill, color: Colors.red),
+                    leading: const Icon(Icons.play_circle_fill,
+                        color: Colors.red),
                     title: const Text('Reklam İzle +1 Enerji'),
                     subtitle: const Text(
                       '30 saniye simülasyon reklam izleyerek enerji kazan.',
@@ -360,12 +383,14 @@ class _HomePageState extends State<HomePage> {
                       if (success) {
                         _loadData();
                         messenger.showSnackBar(
-                          const SnackBar(content: Text('🎉 +1 Enerji kazandın!')),
+                          const SnackBar(
+                              content: Text('🎉 +1 Enerji kazandın!')),
                         );
                       } else {
                         messenger.showSnackBar(
                           const SnackBar(
-                            content: Text('⚠️ Bugün 3 reklam hakkını doldurdun!'),
+                            content:
+                            Text('⚠️ Bugün 3 reklam hakkını doldurdun!'),
                           ),
                         );
                       }
@@ -439,7 +464,7 @@ class _HomePageState extends State<HomePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 🔥 KULLANICI KARTI
+            // Kullanıcı kartı
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
@@ -453,7 +478,7 @@ class _HomePageState extends State<HomePage> {
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
+                    color: Colors.black.withValues(alpha: 0.1),
                     blurRadius: 8,
                     offset: const Offset(0, 4),
                   ),
@@ -540,7 +565,7 @@ class _HomePageState extends State<HomePage> {
             ),
             const SizedBox(height: 20),
 
-            // 🔥 GÜNLÜK HEDEF
+            // Günlük hedef
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -548,7 +573,7 @@ class _HomePageState extends State<HomePage> {
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
+                    color: Colors.black.withValues(alpha: 0.05),
                     blurRadius: 4,
                     offset: const Offset(0, 2),
                   ),
@@ -582,7 +607,8 @@ class _HomePageState extends State<HomePage> {
                   LinearProgressIndicator(
                     value: _completedLessonsCount >= 1 ? 1.0 : 0.0,
                     backgroundColor: Colors.grey.shade200,
-                    valueColor: const AlwaysStoppedAnimation<Color>(Colors.blue),
+                    valueColor:
+                    const AlwaysStoppedAnimation<Color>(Colors.blue),
                     minHeight: 8,
                     borderRadius: BorderRadius.circular(4),
                   ),
@@ -598,7 +624,7 @@ class _HomePageState extends State<HomePage> {
             ),
             const SizedBox(height: 16),
 
-            // 🔥 RASTGELE FİZİK BİLGİSİ
+            // Rastgele fizik bilgisi
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -637,7 +663,7 @@ class _HomePageState extends State<HomePage> {
             ),
             const SizedBox(height: 20),
 
-            // 🔥 DERSLERE BAŞLA
+            // Derslere başla
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
@@ -658,7 +684,7 @@ class _HomePageState extends State<HomePage> {
             ),
             const SizedBox(height: 12),
 
-            // 🔥 ADMIN PANELİ
+            // Admin paneli
             FutureBuilder<bool>(
               future: _userService.isAdmin(),
               builder: (context, snapshot) {

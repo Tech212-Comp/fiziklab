@@ -26,7 +26,7 @@ class MyApp extends StatelessWidget {
         primarySwatch: Colors.blue,
         useMaterial3: true,
       ),
-      // 🔥 Türkçe karakter ve tarih/saat desteği
+      // Türkçe karakter ve tarih/saat desteği
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
@@ -42,7 +42,7 @@ class MyApp extends StatelessWidget {
   }
 }
 
-// 🔥 Oturum durumunu dinleyen kapı
+// Oturum durumunu dinleyen kapı
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
 
@@ -51,19 +51,19 @@ class AuthGate extends StatelessWidget {
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (context, snapshot) {
-        // 1. Bağlantı bekleniyor
+        // Bağlantı bekleniyor
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           );
         }
 
-        // 2. Kullanıcı giriş yapmış → Ana sayfa
+        // Kullanıcı giriş yapmış → Ana sayfa
         if (snapshot.hasData && snapshot.data != null) {
           return const HomePage();
         }
 
-        // 3. Kullanıcı giriş yapmamış → Giriş sayfası
+        // Kullanıcı giriş yapmamış → Giriş sayfası
         return const LoginPage();
       },
     );

@@ -5,13 +5,13 @@ import '../models/lesson.dart';
 class LessonService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  // 🔥 CACHE
+  // Cache
   List<Lesson>? _cachedLessons;
 
   // Tüm dersleri getir (cache'li)
   Future<List<Lesson>> getAllLessons({bool forceRefresh = false}) async {
     if (_cachedLessons != null && !forceRefresh) {
-      debugPrint('📦 Cache\'den dersler getirildi (${_cachedLessons!.length} ders)');
+      debugPrint('Cache\'den dersler getirildi (${_cachedLessons!.length} ders)');
       return _cachedLessons!;
     }
 
@@ -20,18 +20,18 @@ class LessonService {
       _cachedLessons = snapshot.docs.map((doc) {
         return Lesson.fromFirestore(doc);
       }).toList();
-      debugPrint('✅ Firestore\'dan dersler çekildi (${_cachedLessons!.length} ders)');
+      debugPrint('Firestore\'dan dersler çekildi (${_cachedLessons!.length} ders)');
       return _cachedLessons!;
     } catch (e) {
-      debugPrint('❌ Dersler çekilemedi: $e');
+      debugPrint('Dersler çekilemedi: $e');
       return [];
     }
   }
 
-  // 🔥 Cache temizle
+  // Cache temizle
   void clearCache() {
     _cachedLessons = null;
-    debugPrint('🗑️ Ders cache temizlendi');
+    debugPrint('Ders cache temizlendi');
   }
 
   // Tek bir dersi getir
@@ -43,7 +43,7 @@ class LessonService {
       }
       return null;
     } catch (e) {
-      debugPrint('❌ Ders bulunamadı: $e');
+      debugPrint('Ders bulunamadı: $e');
       return null;
     }
   }
@@ -52,9 +52,9 @@ class LessonService {
   Future<void> addLesson(Lesson lesson) async {
     try {
       await _firestore.collection('lessons').add(lesson.toFirestore());
-      clearCache(); // 🔥 Cache temizle
+      clearCache();
     } catch (e) {
-      debugPrint('❌ Ders eklenemedi: $e');
+      debugPrint('Ders eklenemedi: $e');
     }
   }
 
@@ -62,9 +62,9 @@ class LessonService {
   Future<void> updateLesson(String id, Lesson lesson) async {
     try {
       await _firestore.collection('lessons').doc(id).update(lesson.toFirestore());
-      clearCache(); // 🔥 Cache temizle
+      clearCache();
     } catch (e) {
-      debugPrint('❌ Ders güncellenemedi: $e');
+      debugPrint('Ders güncellenemedi: $e');
     }
   }
 
@@ -72,9 +72,9 @@ class LessonService {
   Future<void> deleteLesson(String id) async {
     try {
       await _firestore.collection('lessons').doc(id).delete();
-      clearCache(); // 🔥 Cache temizle
+      clearCache();
     } catch (e) {
-      debugPrint('❌ Ders silinemedi: $e');
+      debugPrint('Ders silinemedi: $e');
     }
   }
 }

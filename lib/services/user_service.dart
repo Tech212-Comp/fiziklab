@@ -59,7 +59,7 @@ class UserService {
       final diff = today.difference(lastLoginDay).inDays;
 
       if (diff == 0) {
-        debugPrint('📅 Aynı gün, streak değişmedi: $currentStreak');
+        debugPrint('Aynı gün, streak değişmedi: $currentStreak');
         return;
       } else if (diff == 1) {
         newStreak = currentStreak + 1;
@@ -75,7 +75,7 @@ class UserService {
       'lastLoginDate': Timestamp.now(),
     });
 
-    debugPrint('✅ Streak güncellendi: $newStreak');
+    debugPrint('Streak güncellendi: $newStreak');
   }
 
   Future<bool> activateVip({int days = 30}) async {
@@ -89,15 +89,15 @@ class UserService {
         'vipExpiry': Timestamp.fromDate(expiry),
         'maxEnergy': 20,
       });
-      debugPrint('✅ VIP aktif edildi: $days gün');
+      debugPrint('VIP aktif edildi: $days gün');
       return true;
     } catch (e) {
-      debugPrint('❌ VIP aktif edilemedi: $e');
+      debugPrint('VIP aktif edilemedi: $e');
       return false;
     }
   }
 
-  // 🔥 İSTATİSTİKLER
+  // İstatistikler
   Future<List<String>> getCompletedLessons() async {
     final data = await getUserData();
     if (data == null) return [];
@@ -115,7 +115,7 @@ class UserService {
     return data?['correctAnswers'] ?? 0;
   }
 
-  // 🔥 Ders tamamlandı olarak işaretle
+  // Ders tamamlandı olarak işaretle
   Future<void> markLessonCompleted(String lessonId) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
@@ -124,13 +124,13 @@ class UserService {
       await _firestore.collection('users').doc(user.uid).update({
         'completedLessons': FieldValue.arrayUnion([lessonId]),
       });
-      debugPrint('✅ Ders tamamlandı: $lessonId');
+      debugPrint('Ders tamamlandı: $lessonId');
     } catch (e) {
-      debugPrint('❌ Ders işaretlenemedi: $e');
+      debugPrint('Ders işaretlenemedi: $e');
     }
   }
 
-  // 🔥 Quiz istatistiklerini güncelle
+  // Quiz istatistiklerini güncelle
   Future<void> updateQuizStats({
     required int totalQuestions,
     required int correctAnswers,
@@ -143,9 +143,9 @@ class UserService {
         'totalQuestions': FieldValue.increment(totalQuestions),
         'correctAnswers': FieldValue.increment(correctAnswers),
       });
-      debugPrint('✅ Quiz istatistikleri güncellendi');
+      debugPrint('Quiz istatistikleri güncellendi');
     } catch (e) {
-      debugPrint('❌ İstatistikler güncellenemedi: $e');
+      debugPrint('İstatistikler güncellenemedi: $e');
     }
   }
 }

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/lesson.dart';
-import 'quiz_screen.dart'; // ✅ Quiz ekranına yönlendirme için
+import 'quiz_screen.dart'; // Quiz ekranına yönlendirme için
 
 class LessonDetailPage extends StatelessWidget {
   final Lesson lesson;
@@ -54,7 +54,7 @@ class LessonDetailPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 30),
-            // ✅ Quiz'e Başla Butonu (aktif)
+            // Quiz'e Başla Butonu
             ElevatedButton.icon(
               onPressed: () {
                 Navigator.push(
@@ -68,7 +68,8 @@ class LessonDetailPage extends StatelessWidget {
               label: const Text('Quiz\'e Başla'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.green,
-                padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
+                padding:
+                const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
               ),
             ),
           ],

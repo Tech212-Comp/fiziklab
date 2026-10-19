@@ -63,10 +63,13 @@ class _LessonListPageState extends State<LessonListPage> {
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
-                      // 🔥 "YENİ" rozeti (sadece admin panelinden eklenenler için)
+                      // "YENİ" rozeti (sadece admin panelinden eklenenler için)
                       if (lesson.isCustom)
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.orange,
                             borderRadius: BorderRadius.circular(8),

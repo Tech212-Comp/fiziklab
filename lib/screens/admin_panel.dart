@@ -11,17 +11,13 @@ class AdminPanel extends StatefulWidget {
   State<AdminPanel> createState() => _AdminPanelState();
 }
 
-class _AdminPanelState extends State<AdminPanel> {
+class _AdminPanelState extends State<AdminPanel> with SingleTickerProviderStateMixin {
   final LessonService _lessonService = LessonService();
   final QuizService _quizService = QuizService();
 
-  final GlobalKey _lessonFormKey = GlobalKey();
-  final GlobalKey _questionFormKey = GlobalKey();
+  late TabController _tabController;
 
-  bool _isEditingLesson = false;
-  bool _isEditingQuestion = false;
-
-  // Ders formu
+  // Ders formu değişkenleri
   final _lessonFormValidateKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
@@ -30,16 +26,14 @@ class _AdminPanelState extends State<AdminPanel> {
   final _difficultyController = TextEditingController();
   String? _editingLessonId;
 
-  // Soru formu
+  // Soru formu değişkenleri
   final _questionFormValidateKey = GlobalKey<FormState>();
   final _questionController = TextEditingController();
   final List<TextEditingController> _optionControllers = [
     TextEditingController(),
     TextEditingController(),
-    TextEditingController(),
-    TextEditingController(),
   ];
-  final _alternativeAnswersController = TextEditingController(); // 🔥
+  final _alternativeAnswersController = TextEditingController();
   int _correctAnswerIndex = 0;
   String _selectedLessonId = '';
   String? _editingQuestionId;
@@ -53,21 +47,14 @@ class _AdminPanelState extends State<AdminPanel> {
   @override
   void initState() {
     super.initState();
+    _tabController = TabController(length: 2, vsync: this);
     _loadLessons();
   }
 
-  void _scrollToForm(GlobalKey key) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final context = key.currentContext;
-      if (context != null) {
-        Scrollable.ensureVisible(
-          context,
-          duration: const Duration(milliseconds: 500),
-          curve: Curves.easeInOut,
-          alignment: 0.1,
-        );
-      }
-    });
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadLessons() async {
@@ -86,677 +73,495 @@ class _AdminPanelState extends State<AdminPanel> {
     setState(() => _isLoadingQuestions = false);
   }
 
-  // ===== DERS İŞLEMLERİ =====
-  Future<void> _saveLesson() async {
-    if (!_lessonFormValidateKey.currentState!.validate()) return;
-
-    final lesson = Lesson(
-      id: _editingLessonId ?? '',
-      title: _titleController.text,
-      description: _descriptionController.text,
-      content: _contentController.text,
-      duration: int.tryParse(_durationController.text) ?? 0,
-      difficulty: _difficultyController.text.isNotEmpty
-          ? _difficultyController.text
-          : 'başlangıç',
-      isCustom: true,
+  // ===== MODERN TASARIM YARDIMCISI =====
+  InputDecoration _inputDecoration(String label, {String? hint, IconData? icon}) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      prefixIcon: icon != null ? Icon(icon, color: Colors.blue.shade400) : null,
+      filled: true,
+      fillColor: Colors.grey.shade50,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: Colors.grey.shade200),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: Colors.blue, width: 2),
+      ),
     );
-
-    if (_editingLessonId == null) {
-      await _lessonService.addLesson(lesson);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('✅ Ders eklendi!')),
-      );
-    } else {
-      await _lessonService.updateLesson(_editingLessonId!, lesson);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('✅ Ders güncellendi!')),
-      );
-    }
-
-    _clearLessonForm();
-    _loadLessons();
   }
 
-  void _clearLessonForm() {
-    _titleController.clear();
-    _descriptionController.clear();
-    _contentController.clear();
-    _durationController.clear();
-    _difficultyController.clear();
-    setState(() {
-      _editingLessonId = null;
-      _isEditingLesson = false;
-    });
-  }
-
-  void _editLesson(Lesson lesson) {
-    setState(() {
+  // ===== DERS FORMU =====
+  void _openLessonForm([Lesson? lesson]) {
+    if (lesson != null) {
       _editingLessonId = lesson.id;
-      _isEditingLesson = true;
       _titleController.text = lesson.title;
       _descriptionController.text = lesson.description;
       _contentController.text = lesson.content;
       _durationController.text = lesson.duration.toString();
       _difficultyController.text = lesson.difficulty;
-    });
-    _scrollToForm(_lessonFormKey);
+    } else {
+      _editingLessonId = null;
+      _clearLessonFormData();
+    }
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).viewInsets.bottom,
+            left: 20, right: 20, top: 20,
+          ),
+          child: SingleChildScrollView(
+            child: Form(
+              key: _lessonFormValidateKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(child: Container(width: 50, height: 5, decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(10)))),
+                  const SizedBox(height: 20),
+                  Text(_editingLessonId == null ? 'Yeni Ders Ekle' : 'Dersi Düzenle', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 20),
+                  TextFormField(controller: _titleController, decoration: _inputDecoration('Ders Başlığı', icon: Icons.title), validator: (v) => v!.isEmpty ? 'Gerekli' : null),
+                  const SizedBox(height: 12),
+                  TextFormField(controller: _descriptionController, decoration: _inputDecoration('Kısa Açıklama', icon: Icons.short_text), validator: (v) => v!.isEmpty ? 'Gerekli' : null),
+                  const SizedBox(height: 12),
+                  TextFormField(controller: _contentController, decoration: _inputDecoration('Ders İçeriği', icon: Icons.article), maxLines: 4, validator: (v) => v!.isEmpty ? 'Gerekli' : null),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(child: TextFormField(controller: _durationController, decoration: _inputDecoration('Süre (dk)', hint: '5', icon: Icons.timer), keyboardType: TextInputType.number)),
+                      const SizedBox(width: 12),
+                      Expanded(child: TextFormField(controller: _difficultyController, decoration: _inputDecoration('Zorluk', hint: 'başlangıç', icon: Icons.speed))),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity, height: 50,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        if (_lessonFormValidateKey.currentState!.validate()) {
+                          _saveLesson();
+                          Navigator.pop(context);
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                      child: Text(_editingLessonId == null ? 'Dersi Kaydet' : 'Güncelle', style: const TextStyle(fontSize: 16, color: Colors.white)),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 
-  // ===== SORU İŞLEMLERİ =====
-  Future<void> _saveQuestion() async {
-    if (!_questionFormValidateKey.currentState!.validate()) return;
+  Future<void> _saveLesson() async {
+    final lesson = Lesson(
+      id: _editingLessonId ?? '',
+      title: _titleController.text,
+      description: _descriptionController.text,
+      content: _contentController.text,
+      duration: int.tryParse(_durationController.text) ?? 5,
+      difficulty: _difficultyController.text.isNotEmpty ? _difficultyController.text : 'başlangıç',
+      isCustom: true,
+    );
+
+    if (_editingLessonId == null) {
+      await _lessonService.addLesson(lesson);
+    } else {
+      await _lessonService.updateLesson(_editingLessonId!, lesson);
+    }
+    _loadLessons();
+  }
+
+  void _clearLessonFormData() {
+    _titleController.clear();
+    _descriptionController.clear();
+    _contentController.clear();
+    _durationController.clear();
+    _difficultyController.clear();
+  }
+
+  // ===== SORU FORMU =====
+  void _openQuestionForm([Question? question]) {
     if (_selectedLessonId.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('⚠️ Lütfen bir ders seçin!')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Lütfen önce bir ders seçin!')));
       return;
     }
 
-    Question question;
-
-    if (_questionType == 'multiple_choice') {
-      final options = _optionControllers
-          .map((c) => c.text.trim())
-          .where((t) => t.isNotEmpty)
-          .toList();
-
-      if (options.length < 2) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('⚠️ En az 2 şık gerekli!')),
-        );
-        return;
-      }
-
-      question = Question(
-        id: _editingQuestionId ?? '',
-        lessonId: _selectedLessonId,
-        question: _questionController.text,
-        options: options,
-        correctAnswer: _correctAnswerIndex,
-        type: 'multiple_choice',
-      );
-    } else if (_questionType == 'true_false') {
-      question = Question(
-        id: _editingQuestionId ?? '',
-        lessonId: _selectedLessonId,
-        question: _questionController.text,
-        options: ['Doğru', 'Yanlış'],
-        correctAnswer: _correctAnswerIndex,
-        type: 'true_false',
-      );
-    } else {
-      // fill_blank
-      final correctText = _optionControllers[0].text.trim();
-      if (correctText.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('⚠️ Doğru cevap boş olamaz!')),
-        );
-        return;
-      }
-
-      final alternatives = _alternativeAnswersController.text
-          .split(',')
-          .map((e) => e.trim())
-          .where((e) => e.isNotEmpty)
-          .toList();
-
-      question = Question(
-        id: _editingQuestionId ?? '',
-        lessonId: _selectedLessonId,
-        question: _questionController.text,
-        options: [],
-        correctAnswer: 0,
-        correctAnswerText: correctText,
-        alternativeAnswers: alternatives,
-        type: 'fill_blank',
-      );
-    }
-
-    if (_editingQuestionId == null) {
-      await _quizService.addQuestion(question);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('✅ Soru eklendi!')),
-      );
-    } else {
-      await _quizService.updateQuestion(_editingQuestionId!, question);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('✅ Soru güncellendi!')),
-      );
-    }
-
-    _clearQuestionForm();
-    _loadQuestions(_selectedLessonId);
-  }
-
-  void _clearQuestionForm() {
-    _questionController.clear();
-    _alternativeAnswersController.clear();
-    for (var c in _optionControllers) {
-      c.clear();
-    }
-    setState(() {
-      _correctAnswerIndex = 0;
-      _editingQuestionId = null;
-      _isEditingQuestion = false;
-      _questionType = 'multiple_choice';
-      _optionControllers.clear();
-      for (int i = 0; i < 4; i++) {
-        _optionControllers.add(TextEditingController());
-      }
-    });
-  }
-
-  void _editQuestion(Question question) {
-    setState(() {
+    if (question != null) {
       _editingQuestionId = question.id;
-      _isEditingQuestion = true;
       _questionType = question.type;
       _questionController.text = question.question;
-
       _optionControllers.clear();
       if (question.type == 'fill_blank') {
-        _optionControllers.add(
-          TextEditingController(text: question.correctAnswerText ?? ''),
-        );
+        _optionControllers.add(TextEditingController(text: question.correctAnswerText ?? ''));
+        _optionControllers.add(TextEditingController());
         _alternativeAnswersController.text = question.alternativeAnswers.join(', ');
-        _optionControllers.add(TextEditingController());
-        _optionControllers.add(TextEditingController());
-        _optionControllers.add(TextEditingController());
         _correctAnswerIndex = 0;
       } else {
         for (var option in question.options) {
           _optionControllers.add(TextEditingController(text: option));
         }
-        while (_optionControllers.length < 4) {
-          _optionControllers.add(TextEditingController());
-        }
+        if (_optionControllers.length < 2) _optionControllers.add(TextEditingController());
         _correctAnswerIndex = question.correctAnswer;
       }
-    });
-    _scrollToForm(_questionFormKey);
-  }
-
-  Future<void> _deleteQuestion(String id) async {
-    final messenger = ScaffoldMessenger.of(context);
-    await _quizService.deleteQuestion(id);
-    _loadQuestions(_selectedLessonId);
-    if (!mounted) return;
-    messenger.showSnackBar(
-      const SnackBar(content: Text('🗑️ Soru silindi!')),
-    );
-  }
-
-  void _addOption() {
-    if (_optionControllers.length >= 6) return;
-    setState(() {
+    } else {
+      _editingQuestionId = null;
+      _questionType = 'multiple_choice';
+      _questionController.clear();
+      _alternativeAnswersController.clear();
+      _optionControllers.clear();
       _optionControllers.add(TextEditingController());
-    });
-  }
+      _optionControllers.add(TextEditingController());
+      _correctAnswerIndex = 0;
+    }
 
-  void _removeOption(int index) {
-    if (_optionControllers.length <= 2) return;
-    setState(() {
-      _optionControllers[index].dispose();
-      _optionControllers.removeAt(index);
-      if (_correctAnswerIndex >= _optionControllers.length) {
-        _correctAnswerIndex = _optionControllers.length - 1;
-      }
-    });
-  }
-
-  Widget _buildHighlightedCard({
-    required Widget child,
-    required bool isHighlighted,
-  }) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      decoration: BoxDecoration(
-        color: isHighlighted ? Colors.orange.shade50 : Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: isHighlighted
-            ? Border.all(color: Colors.orange, width: 2)
-            : Border.all(color: Colors.transparent, width: 2),
-        boxShadow: [
-          BoxShadow(
-            color: isHighlighted
-                ? Colors.orange.withOpacity(0.3)
-                : Colors.black.withOpacity(0.1),
-            blurRadius: isHighlighted ? 12 : 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: child,
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Admin Paneli'),
-        backgroundColor: Colors.blue,
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ========== DERS EKLE/GÜNCELLE ==========
-            Container(
-              key: _lessonFormKey,
-              child: _buildHighlightedCard(
-                isHighlighted: _isEditingLesson,
-                child: Form(
-                  key: _lessonFormValidateKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _editingLessonId == null
-                            ? '📘 Yeni Ders Ekle'
-                            : '✏️ Dersi Düzenle',
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _titleController,
-                        decoration: const InputDecoration(labelText: 'Başlık'),
-                        validator: (v) => v!.isEmpty ? 'Gerekli' : null,
-                      ),
-                      TextFormField(
-                        controller: _descriptionController,
-                        decoration:
-                        const InputDecoration(labelText: 'Kısa açıklama'),
-                        validator: (v) => v!.isEmpty ? 'Gerekli' : null,
-                      ),
-                      TextFormField(
-                        controller: _contentController,
-                        decoration: const InputDecoration(labelText: 'İçerik'),
-                        maxLines: 3,
-                        validator: (v) => v!.isEmpty ? 'Gerekli' : null,
-                      ),
-                      TextFormField(
-                        controller: _durationController,
-                        decoration:
-                        const InputDecoration(labelText: 'Süre (dk)'),
-                        keyboardType: TextInputType.number,
-                        validator: (v) => v!.isEmpty ? 'Gerekli' : null,
-                      ),
-                      TextFormField(
-                        controller: _difficultyController,
-                        decoration: const InputDecoration(
-                          labelText: 'Zorluk (başlangıç/orta/ileri)',
-                          hintText: 'Varsayılan: başlangıç',
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: ElevatedButton(
-                              onPressed: _saveLesson,
-                              child: Text(
-                                _editingLessonId == null
-                                    ? 'Ders Ekle'
-                                    : 'Güncelle',
-                              ),
-                            ),
-                          ),
-                          if (_editingLessonId != null) ...[
-                            const SizedBox(width: 8),
-                            OutlinedButton(
-                              onPressed: _clearLessonForm,
-                              child: const Text('İptal'),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // ========== SORU EKLE/GÜNCELLE ==========
-            Container(
-              key: _questionFormKey,
-              child: _buildHighlightedCard(
-                isHighlighted: _isEditingQuestion,
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (BuildContext context, StateSetter setModalState) {
+            return Container(
+              decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+              padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom, left: 20, right: 20, top: 20),
+              child: SingleChildScrollView(
                 child: Form(
                   key: _questionFormValidateKey,
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        _editingQuestionId == null
-                            ? '❓ Yeni Soru Ekle'
-                            : '✏️ Soruyu Düzenle',
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
-                        initialValue: _selectedLessonId.isNotEmpty
-                            ? _selectedLessonId
-                            : null,
-                        decoration:
-                        const InputDecoration(labelText: 'Ders Seç'),
-                        items: _lessons.map((lesson) {
-                          return DropdownMenuItem<String>(
-                            value: lesson.id,
-                            child: Text(lesson.title),
-                          );
-                        }).toList(),
-                        onChanged: (value) {
-                          setState(() {
-                            _selectedLessonId = value!;
-                          });
-                          _loadQuestions(value!);
-                        },
-                        validator: (v) => v == null ? 'Ders seçin' : null,
-                      ),
-                      const SizedBox(height: 12),
+                      Center(child: Container(width: 50, height: 5, decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(10)))),
+                      const SizedBox(height: 20),
+                      Text(_editingQuestionId == null ? 'Yeni Soru Ekle' : 'Soruyu Düzenle', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 8),
+                      Text('Ders: ${_lessons.firstWhere((l) => l.id == _selectedLessonId).title}', style: const TextStyle(fontSize: 16, color: Colors.blue, fontWeight: FontWeight.w500)),
+                      const SizedBox(height: 20),
+
+                      // Soru Tipi (Modern Dropdown)
                       DropdownButtonFormField<String>(
                         initialValue: _questionType,
-                        decoration:
-                        const InputDecoration(labelText: 'Soru Tipi'),
+                        decoration: _inputDecoration('Soru Tipi', icon: Icons.category),
+                        dropdownColor: Colors.white,
+                        elevation: 8,
+                        borderRadius: BorderRadius.circular(16),
+                        itemHeight: 60,
+                        icon: const Icon(Icons.keyboard_arrow_down, color: Colors.blue),
                         items: const [
-                          DropdownMenuItem(
-                            value: 'multiple_choice',
-                            child: Text('Çoktan Seçmeli'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'true_false',
-                            child: Text('Doğru / Yanlış'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'fill_blank',
-                            child: Text('Boşluk Doldurma'),
-                          ),
+                          DropdownMenuItem(value: 'multiple_choice', child: Text('Çoktan Seçmeli', style: TextStyle(fontWeight: FontWeight.w500))),
+                          DropdownMenuItem(value: 'true_false', child: Text('Doğru / Yanlış', style: TextStyle(fontWeight: FontWeight.w500))),
+                          DropdownMenuItem(value: 'fill_blank', child: Text('Boşluk Doldurma', style: TextStyle(fontWeight: FontWeight.w500))),
                         ],
                         onChanged: (value) {
-                          setState(() {
+                          setModalState(() {
                             _questionType = value!;
                             if (_questionType == 'true_false') {
-                              _optionControllers[0].text = 'Doğru';
-                              _optionControllers[1].text = 'Yanlış';
+                              _optionControllers.clear();
+                              _optionControllers.add(TextEditingController(text: 'Doğru'));
+                              _optionControllers.add(TextEditingController(text: 'Yanlış'));
                               _correctAnswerIndex = 0;
+                            } else if (_questionType == 'multiple_choice' && _optionControllers.length < 2) {
+                              _optionControllers.clear();
+                              _optionControllers.add(TextEditingController());
+                              _optionControllers.add(TextEditingController());
                             }
                           });
                         },
                       ),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _questionController,
-                        decoration: const InputDecoration(
-                          labelText: 'Soru Metni',
-                        ),
-                        validator: (v) => v!.isEmpty ? 'Gerekli' : null,
-                      ),
                       const SizedBox(height: 12),
+                      TextFormField(controller: _questionController, decoration: _inputDecoration('Soru Metni', icon: Icons.help_outline), maxLines: 2, validator: (v) => v!.isEmpty ? 'Gerekli' : null),
+                      const SizedBox(height: 16),
 
-                      if (_questionType == 'multiple_choice' ||
-                          _questionType == 'true_false')
-                        ..._optionControllers
-                            .asMap()
-                            .entries
-                            .where((entry) {
-                          if (_questionType == 'true_false') {
-                            return entry.key < 2;
-                          }
-                          return true;
-                        }).map((entry) {
+                      if (_questionType == 'multiple_choice' || _questionType == 'true_false')
+                        ..._optionControllers.asMap().entries.map((entry) {
                           int idx = entry.key;
                           return Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            padding: const EdgeInsets.only(bottom: 12),
                             child: Row(
                               children: [
                                 Expanded(
                                   child: TextFormField(
                                     controller: entry.value,
-                                    decoration: InputDecoration(
-                                      labelText: 'Seçenek ${idx + 1}',
-                                      suffixIcon: idx == _correctAnswerIndex
-                                          ? const Icon(
-                                        Icons.check_circle,
-                                        color: Colors.green,
-                                      )
-                                          : null,
-                                    ),
+                                    decoration: _inputDecoration('Seçenek ${idx + 1}', icon: idx == _correctAnswerIndex ? Icons.check_circle : Icons.radio_button_unchecked),
                                     enabled: _questionType != 'true_false',
-                                    validator: (v) =>
-                                    (idx < 2 &&
-                                        (v == null || v.isEmpty))
-                                        ? 'Gerekli'
-                                        : null,
+                                    validator: (v) => (idx < 2 && (v == null || v.isEmpty)) ? 'Gerekli' : null,
                                   ),
                                 ),
-                                if (_optionControllers.length > 2 &&
-                                    _questionType == 'multiple_choice')
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.remove_circle,
-                                      color: Colors.red,
-                                    ),
-                                    onPressed: () => _removeOption(idx),
-                                  ),
+                                if (_questionType == 'multiple_choice' && idx == _correctAnswerIndex)
+                                  const Padding(padding: EdgeInsets.only(left: 8), child: Text('Doğru', style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold))),
                               ],
                             ),
                           );
                         })
                       else if (_questionType == 'fill_blank')
-                        Column(
-                          children: [
-                            TextFormField(
-                              controller: _optionControllers[0],
-                              decoration: const InputDecoration(
-                                labelText: 'Doğru Cevap',
-                                helperText:
-                                'Kullanıcının yazması gereken doğru cevabı girin.',
-                              ),
-                              validator: (v) =>
-                              (v == null || v.isEmpty) ? 'Gerekli' : null,
-                            ),
-                            const SizedBox(height: 8),
-                            TextFormField(
-                              controller: _alternativeAnswersController,
-                              decoration: const InputDecoration(
-                                labelText: 'Alternatif Cevaplar (isteğe bağlı)',
-                                helperText:
-                                'Virgülle ayırın: newton, newton yasası, eylemsizlik',
-                              ),
-                            ),
-                          ],
-                        ),
-
-                      const SizedBox(height: 8),
-
-                      if (_questionType == 'multiple_choice' ||
-                          _questionType == 'true_false')
-                        Row(
-                          children: [
-                            if (_questionType == 'multiple_choice')
-                              TextButton.icon(
-                                onPressed: _optionControllers.length < 6
-                                    ? _addOption
-                                    : null,
-                                icon: const Icon(Icons.add),
-                                label: const Text('Şık Ekle'),
-                              ),
-                            const Spacer(),
-                            const Text(
-                              'Doğru: ',
-                              style: TextStyle(fontWeight: FontWeight.bold),
-                            ),
-                            const SizedBox(width: 8),
-                            DropdownButton<int>(
-                              value: _correctAnswerIndex,
-                              items: List.generate(
-                                _questionType == 'true_false'
-                                    ? 2
-                                    : _optionControllers.length,
-                                    (i) => DropdownMenuItem(
-                                  value: i,
-                                  child: Text('${i + 1}'),
-                                ),
-                              ),
-                              onChanged: (v) {
-                                setState(() => _correctAnswerIndex = v!);
-                              },
-                            ),
-                          ],
-                        ),
+                        TextFormField(controller: _optionControllers[0], decoration: _inputDecoration('Doğru Cevap', hint: 'Kullanıcının yazacağı tam kelime', icon: Icons.edit), validator: (v) => (v == null || v.isEmpty) ? 'Gerekli' : null),
 
                       const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: ElevatedButton(
-                              onPressed: _saveQuestion,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.green,
-                              ),
-                              child: Text(
-                                _editingQuestionId == null
-                                    ? 'Soru Ekle'
-                                    : 'Güncelle',
-                              ),
-                            ),
-                          ),
-                          if (_editingQuestionId != null) ...[
-                            const SizedBox(width: 8),
-                            OutlinedButton(
-                              onPressed: _clearQuestionForm,
-                              child: const Text('İptal'),
+
+                      if (_questionType == 'multiple_choice' || _questionType == 'true_false')
+                        Wrap(
+                          spacing: 16, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (_questionType == 'multiple_choice')
+                              ActionChip(avatar: const Icon(Icons.add, size: 18), label: const Text('Şık Ekle'), onPressed: _optionControllers.length < 6 ? () => setModalState(() => _optionControllers.add(TextEditingController())) : null),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Text('Doğru Şık: ', style: TextStyle(fontWeight: FontWeight.bold)),
+                                // Doğru Şık Dropdown (Modernize edildi)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                                  decoration: BoxDecoration(
+                                    color: Colors.grey.shade50,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: Colors.grey.shade200),
+                                  ),
+                                  child: DropdownButton<int>(
+                                    value: _correctAnswerIndex,
+                                    underline: const SizedBox(), // Alt çizgiyi kaldır
+                                    icon: const Icon(Icons.keyboard_arrow_down, color: Colors.blue, size: 20),
+                                    dropdownColor: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                    elevation: 4,
+                                    items: List.generate(_questionType == 'true_false' ? 2 : _optionControllers.length, (i) => DropdownMenuItem(value: i, child: Text('${i + 1}', style: const TextStyle(fontWeight: FontWeight.bold)))),
+                                    onChanged: (v) => setModalState(() => _correctAnswerIndex = v!),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
-                        ],
+                        ),
+
+                      if (_questionType == 'fill_blank')
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: TextFormField(controller: _alternativeAnswersController, decoration: _inputDecoration('Alternatif Cevaplar (İsteğe Bağlı)', hint: 'newton, newton yasası', icon: Icons.list)),
+                        ),
+
+                      const SizedBox(height: 24),
+                      SizedBox(
+                        width: double.infinity, height: 50,
+                        child: ElevatedButton(
+                          onPressed: () {
+                            if (_questionFormValidateKey.currentState!.validate()) {
+                              _saveQuestion();
+                              Navigator.pop(context);
+                            }
+                          },
+                          style: ElevatedButton.styleFrom(backgroundColor: Colors.green, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                          child: Text(_editingQuestionId == null ? 'Soruyu Kaydet' : 'Güncelle', style: const TextStyle(fontSize: 16, color: Colors.white)),
+                        ),
                       ),
+                      const SizedBox(height: 20),
                     ],
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 20),
+            );
+          },
+        );
+      },
+    );
+  }
 
-            // ========== MEVCUT SORULAR ==========
-            const Text(
-              '❓ Mevcut Sorular (Seçili Ders)',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            _isLoadingQuestions
-                ? const Center(child: CircularProgressIndicator())
-                : _questions.isEmpty
-                ? const Text(
-              'Bu ders için henüz soru eklenmemiş.',
-              style: TextStyle(color: Colors.grey),
-            )
-                : ListView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: _questions.length,
-              itemBuilder: (context, index) {
-                final question = _questions[index];
-                String typeLabel;
-                switch (question.type) {
-                  case 'multiple_choice':
-                    typeLabel = 'Çoktan Seçmeli';
-                    break;
-                  case 'true_false':
-                    typeLabel = 'Doğru/Yanlış';
-                    break;
-                  case 'fill_blank':
-                    typeLabel = 'Boşluk Doldurma';
-                    break;
-                  default:
-                    typeLabel = 'Bilinmeyen';
-                }
+  Future<void> _saveQuestion() async {
+    Question question;
+    if (_questionType == 'multiple_choice') {
+      final options = _optionControllers.map((c) => c.text.trim()).where((t) => t.isNotEmpty).toList();
+      question = Question(id: _editingQuestionId ?? '', lessonId: _selectedLessonId, question: _questionController.text, options: options, correctAnswer: _correctAnswerIndex, type: 'multiple_choice');
+    } else if (_questionType == 'true_false') {
+      question = Question(id: _editingQuestionId ?? '', lessonId: _selectedLessonId, question: _questionController.text, options: ['Doğru', 'Yanlış'], correctAnswer: _correctAnswerIndex, type: 'true_false');
+    } else {
+      final alternatives = _alternativeAnswersController.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+      question = Question(id: _editingQuestionId ?? '', lessonId: _selectedLessonId, question: _questionController.text, options: [], correctAnswer: 0, correctAnswerText: _optionControllers[0].text.trim(), alternativeAnswers: alternatives, type: 'fill_blank');
+    }
 
-                return Card(
-                  margin: const EdgeInsets.symmetric(vertical: 4),
-                  child: ListTile(
-                    title: Text(
-                      question.question,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    subtitle: Text(
-                      '$typeLabel • Doğru: ${question.type == "fill_blank" ? (question.correctAnswerText ?? "") : "${question.correctAnswer + 1}. şık"}',
-                    ),
-                    onTap: () => _editQuestion(question),
-                    trailing: IconButton(
-                      icon: const Icon(
-                        Icons.delete,
-                        color: Colors.red,
-                      ),
-                      onPressed: () => _deleteQuestion(question.id),
-                    ),
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: 20),
+    if (_editingQuestionId == null) {
+      await _quizService.addQuestion(question);
+    } else {
+      await _quizService.updateQuestion(_editingQuestionId!, question);
+    }
+    _loadQuestions(_selectedLessonId);
+  }
 
-            // ========== MEVCUT DERSLER ==========
-            const Text(
-              '📚 Mevcut Dersler',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            _isLoadingLessons
-                ? const Center(child: CircularProgressIndicator())
-                : ListView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: _lessons.length,
-              itemBuilder: (context, index) {
-                final lesson = _lessons[index];
-                return Card(
-                  margin: const EdgeInsets.symmetric(vertical: 4),
-                  child: ListTile(
-                    title: Text(lesson.title),
-                    subtitle: Text(lesson.description),
-                    onTap: () => _editLesson(lesson),
-                    trailing: IconButton(
-                      icon: const Icon(
-                        Icons.delete,
-                        color: Colors.red,
-                      ),
-                      onPressed: () async {
-                        final messenger =
-                        ScaffoldMessenger.of(context);
-                        await _lessonService.deleteLesson(lesson.id);
-                        _loadLessons();
-                        if (!mounted) return;
-                        messenger.showSnackBar(
-                          const SnackBar(
-                            content: Text('🗑️ Ders silindi!'),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                );
-              },
-            ),
+  Future<void> _deleteQuestion(String id) async {
+    await _quizService.deleteQuestion(id);
+    _loadQuestions(_selectedLessonId);
+  }
+
+  Future<void> _deleteLesson(String id) async {
+    await _lessonService.deleteLesson(id);
+    _loadLessons();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.grey.shade100,
+      appBar: AppBar(
+        title: const Text('Admin Paneli', style: TextStyle(fontWeight: FontWeight.bold)),
+        backgroundColor: Colors.blue,
+        bottom: TabBar(
+          controller: _tabController,
+          indicatorColor: Colors.white,
+          indicatorWeight: 3,
+          tabs: const [
+            Tab(icon: Icon(Icons.menu_book), text: 'Dersler'),
+            Tab(icon: Icon(Icons.quiz), text: 'Sorular'),
           ],
         ),
+      ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          // ========== DERSLER SEKMESİ ==========
+          Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: SizedBox(
+                  width: double.infinity, height: 50,
+                  child: ElevatedButton.icon(
+                    onPressed: () => _openLessonForm(),
+                    icon: const Icon(Icons.add, color: Colors.white),
+                    label: const Text('Yeni Ders Ekle', style: TextStyle(fontSize: 16, color: Colors.white)),
+                    style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: _isLoadingLessons
+                    ? const Center(child: CircularProgressIndicator())
+                    : ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: _lessons.length,
+                  itemBuilder: (context, index) {
+                    final lesson = _lessons[index];
+                    return Card(
+                      elevation: 2,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      margin: const EdgeInsets.only(bottom: 12),
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.all(12),
+                        title: Text(lesson.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                        subtitle: Padding(padding: const EdgeInsets.only(top: 4), child: Text(lesson.description, maxLines: 2, overflow: TextOverflow.ellipsis)),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(icon: const Icon(Icons.edit, color: Colors.blue), onPressed: () => _openLessonForm(lesson)),
+                            IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () => _deleteLesson(lesson.id)),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+
+          // ========== SORULAR SEKMESİ ==========
+          Column(
+            children: [
+              // DERS SEÇİCİ (Modern Dropdown)
+              Container(
+                padding: const EdgeInsets.all(16),
+                color: Colors.white,
+                child: DropdownButtonFormField<String>(
+                  initialValue: _selectedLessonId.isNotEmpty ? _selectedLessonId : null,
+                  decoration: _inputDecoration('Ders Seçin', icon: Icons.book),
+                  dropdownColor: Colors.white,
+                  elevation: 8,
+                  borderRadius: BorderRadius.circular(16),
+                  itemHeight: 60,
+                  icon: const Icon(Icons.keyboard_arrow_down, color: Colors.blue),
+                  items: _lessons.map((lesson) => DropdownMenuItem(
+                    value: lesson.id,
+                    child: Text(lesson.title, style: const TextStyle(fontWeight: FontWeight.w500)),
+                  )).toList(),
+                  onChanged: (value) {
+                    setState(() => _selectedLessonId = value!);
+                    _loadQuestions(value!);
+                  },
+                ),
+              ),
+
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: SizedBox(
+                  width: double.infinity, height: 50,
+                  child: ElevatedButton.icon(
+                    onPressed: () => _openQuestionForm(),
+                    icon: const Icon(Icons.add, color: Colors.white),
+                    label: const Text('Bu Derse Yeni Soru Ekle', style: TextStyle(fontSize: 16, color: Colors.white)),
+                    style: ElevatedButton.styleFrom(backgroundColor: Colors.green, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: _isLoadingQuestions
+                    ? const Center(child: CircularProgressIndicator())
+                    : _questions.isEmpty
+                    ? const Center(child: Text('Bu ders için henüz soru yok.', style: TextStyle(color: Colors.grey)))
+                    : ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: _questions.length,
+                  itemBuilder: (context, index) {
+                    final question = _questions[index];
+                    return Card(
+                      elevation: 2,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      margin: const EdgeInsets.only(bottom: 12),
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.all(12),
+                        title: Text(question.question, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        subtitle: Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(
+                            question.type == 'fill_blank'
+                                ? 'Boşluk Doldurma • ${question.correctAnswerText}'
+                                : question.type == 'true_false'
+                                ? 'Doğru/Yanlış • Cevap: ${question.options[question.correctAnswer]}'
+                                : 'Çoktan Seçmeli • ${question.correctAnswer + 1}. Şık',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(icon: const Icon(Icons.edit, color: Colors.blue), onPressed: () => _openQuestionForm(question)),
+                            IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () => _deleteQuestion(question.id)),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

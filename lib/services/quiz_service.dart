@@ -13,7 +13,7 @@ class QuizService {
           .get();
       return snapshot.docs.map((doc) => Question.fromFirestore(doc)).toList();
     } catch (e) {
-      debugPrint('❌ Sorular çekilemedi: $e');
+      debugPrint('Sorular çekilemedi: $e');
       return [];
     }
   }
@@ -21,27 +21,27 @@ class QuizService {
   Future<void> addQuestion(Question question) async {
     try {
       await _firestore.collection('questions').add(question.toFirestore());
-      debugPrint('✅ Soru eklendi');
+      debugPrint('Soru eklendi');
     } catch (e) {
-      debugPrint('❌ Soru eklenemedi: $e');
+      debugPrint('Soru eklenemedi: $e');
     }
   }
 
   Future<void> updateQuestion(String id, Question question) async {
     try {
       await _firestore.collection('questions').doc(id).update(question.toFirestore());
-      debugPrint('✅ Soru güncellendi');
+      debugPrint('Soru güncellendi');
     } catch (e) {
-      debugPrint('❌ Soru güncellenemedi: $e');
+      debugPrint('Soru güncellenemedi: $e');
     }
   }
 
   Future<void> deleteQuestion(String id) async {
     try {
       await _firestore.collection('questions').doc(id).delete();
-      debugPrint('✅ Soru silindi');
+      debugPrint('Soru silindi');
     } catch (e) {
-      debugPrint('❌ Soru silinemedi: $e');
+      debugPrint('Soru silinemedi: $e');
     }
   }
 }

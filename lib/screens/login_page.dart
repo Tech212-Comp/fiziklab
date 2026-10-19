@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:cloud_firestore/cloud_firestore.dart'; // Firestore'a kayıt için eklendi
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -14,6 +15,7 @@ class _LoginPageState extends State<LoginPage> {
   final _passwordController = TextEditingController();
   bool _isLoading = false;
 
+  // 🔥 GOOGLE İLE GİRİŞ
   Future<void> _signInWithGoogle() async {
     setState(() => _isLoading = true);
     try {
@@ -30,8 +32,11 @@ class _LoginPageState extends State<LoginPage> {
         idToken: googleAuth.idToken,
       );
 
-      await FirebaseAuth.instance.signInWithCredential(credential);
-      // AuthGate otomatik yönlendirecek
+      UserCredential userCredential = await FirebaseAuth.instance.signInWithCredential(credential);
+
+      // Eğer Google ile ilk kez giriş yapıyorsa Firestore'da profilini oluştur
+      await _createUserProfileIfNeeded(userCredential.user);
+
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -42,14 +47,21 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  // 🔥 E-POSTA İLE GİRİŞ
   Future<void> _login() async {
+    if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Lütfen e-posta ve şifrenizi girin')),
+      );
+      return;
+    }
+
     setState(() => _isLoading = true);
     try {
       await FirebaseAuth.instance.signInWithEmailAndPassword(
         email: _emailController.text.trim(),
         password: _passwordController.text.trim(),
       );
-      // AuthGate otomatik yönlendirecek
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -57,6 +69,90 @@ class _LoginPageState extends State<LoginPage> {
       );
     } finally {
       if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  // 🔥 YENİ KAYIT OL
+  Future<void> _register() async {
+    if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Lütfen e-posta ve şifrenizi girin')),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    try {
+      UserCredential userCredential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+        email: _emailController.text.trim(),
+        password: _passwordController.text.trim(),
+      );
+
+      // Yeni kullanıcı için Firestore'da profil oluştur
+      await _createUserProfileIfNeeded(userCredential.user);
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Hesabınız başarıyla oluşturuldu!')),
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message ?? 'Kayıt başarısız')),
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  // 🔥 ŞİFREMİ UNUTTUM
+  Future<void> _resetPassword() async {
+    if (_emailController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Lütfen e-posta adresinizi girin')),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: _emailController.text.trim());
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Şifre sıfırlama bağlantısı e-postanıza gönderildi.')),
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message ?? 'İşlem başarısız')),
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  // 🔥 YENİ KULLANICI İÇİN FIRESTORE'DA PROFİL OLUŞTURMA
+  Future<void> _createUserProfileIfNeeded(User? user) async {
+    if (user == null) return;
+
+    final docRef = FirebaseFirestore.instance.collection('users').doc(user.uid);
+    final docSnap = await docRef.get();
+
+    // Eğer kullanıcı veritabanında yoksa (ilk kez giriş yapıyorsa) oluştur
+    if (!docSnap.exists) {
+      await docRef.set({
+        'email': user.email,
+        'role': 'user', // Varsayılan rol
+        'isVip': false,
+        'maxEnergy': 10,
+        'energy': 10,
+        'score': 0,
+        'streak': 0,
+        'completedLessons': [],
+        'totalQuestions': 0,
+        'correctAnswers': 0,
+        'lastRefill': Timestamp.now(),
+      });
     }
   }
 
@@ -72,6 +168,7 @@ class _LoginPageState extends State<LoginPage> {
             TextField(
               controller: _emailController,
               decoration: const InputDecoration(labelText: 'E-posta'),
+              keyboardType: TextInputType.emailAddress,
             ),
             const SizedBox(height: 10),
             TextField(
@@ -79,14 +176,36 @@ class _LoginPageState extends State<LoginPage> {
               decoration: const InputDecoration(labelText: 'Şifre'),
               obscureText: true,
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 10),
+
+            // Şifremi Unuttum Butonu
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: _isLoading ? null : _resetPassword,
+                child: const Text('Şifremi Unuttum'),
+              ),
+            ),
+            const SizedBox(height: 10),
+
             _isLoading
                 ? const CircularProgressIndicator()
                 : ElevatedButton(
               onPressed: _login,
               child: const Text('Giriş Yap'),
             ),
+            const SizedBox(height: 10),
+
+            // Kayıt Ol Butonu
+            _isLoading
+                ? const SizedBox.shrink()
+                : OutlinedButton(
+              onPressed: _register,
+              child: const Text('Yeni Hesap Oluştur'),
+            ),
             const SizedBox(height: 20),
+
+            // Google ile Giriş
             _isLoading
                 ? const SizedBox.shrink()
                 : OutlinedButton.icon(
