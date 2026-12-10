@@ -5,12 +5,11 @@
 ---
 
 ## 📌 Proje Hakkında
-Bu proje, işletmelerin stok takibini, cari hesaplarını ve ürün giriş-çıkışlarını anlık olarak yönetebilmesi için geliştirilmiş çapraz platform bir masaüstü uygulamasıdır.
-
+Fiziklab kısa öz şekilde ve hızlıca öğrenip hızlı quizler ile çabuk öğrenip leaderboarda ilk sıralara yerleşme.
 
 - **Geliştirici:** Abdülbaki Kağıt 
-
-👨‍💻 Neler Yaptık?
+ 
+- Neler Yaptık?
 
 Flutter ve Firebase kullanarak uçtan uca bir mobil uygulama geliştirdik.
 
@@ -36,8 +35,20 @@ Bu zorlu süreçte emeği geçen ekip arkadaşlarım Ahmet Büyükgüçlü ve Mu
 
 ## ⚙️ Öne Çıkan Mimari ve Özellikler
 
-1. **Çevrimdışı Çalışma Mimarisi:** İnternet bağlantısı olmadan SQLite veritabanı üzerinden milisaniyeler içinde veri okuma/yazma.
-2. **Güvenli IPC İletişimi:** Electron ana süreci ile arayüz arasında tam izole edilmiş güvenli veri iletim kanalları.
-3. **Gelişmiş Raporlama:** Excel ve PDF formatında otomatik fatura/stok çıktısı oluşturma.
+Oyunlaştırılmış Öğrenme: Duolingo tarzı alışkanlık döngüsü (seri, enerji, puan) fiziğe uyarlandı.
 
----
+Dinamik Enerji Sistemi: Normal üyeler için 10, VIP üyeler için 20 enerji kapasitesi. Farklı bekleme süreleri ve reklam izleyerek enerji yenileme.
+
+Haftalık Liderlik Tablosu: Haftalık kazanılan XP'ye göre sıralama. Her Pazartesi otomatik sıfırlanan rekabetçi yapı.
+
+Quiz Motoru: Çoktan seçmeli, doğru/yanlış ve boşluk doldurma soru tipleri. İlk deneme başarısı takibi ve hatalı cevap puanlandırması.
+
+Rol Bazlı Yetkilendirme: Admin, öğretmen ve öğrenci rolleri. Firestore güvenlik kuralları ile veri erişim kontrolü.
+
+İçerik Yönetim Paneli: Adminler ve öğretmenler için ders ve soru ekleme, düzenleme ve silme özellikleri.
+
+Uygulama İçi Satın Alma (Simülasyon): VIP üyelik için Google Play arayüzü simülasyonu ile ödeme akışı deneyimi.
+
+Kullanıcı Arayüzü: Yuvarlak hatlı bileşenler, dolgulu form alanları ve sade bir renk paleti ile mobil uyumlu tasarım.
+
+Güvenlik: API anahtarları ve hassas veriler .gitignore ile korunmaktadır. KVKK standartlarına uygun veri gizliliği.
