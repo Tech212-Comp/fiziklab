@@ -35,20 +35,20 @@ Bu zorlu süreçte emeği geçen ekip arkadaşlarım Ahmet Büyükgüçlü ve Mu
 
 ## ⚙️ Öne Çıkan Mimari ve Özellikler
 
-- **Oyunlaştırılmış Öğrenme: Duolingo tarzı alışkanlık döngüsü (seri, enerji, puan) fiziğe uyarlandı.
+- Oyunlaştırılmış Öğrenme: Duolingo tarzı alışkanlık döngüsü (seri, enerji, puan) fiziğe uyarlandı.
 
-- **Dinamik Enerji Sistemi: Normal üyeler için 10, VIP üyeler için 20 enerji kapasitesi. Farklı bekleme süreleri ve reklam izleyerek enerji yenileme.
+- Dinamik Enerji Sistemi: Normal üyeler için 10, VIP üyeler için 20 enerji kapasitesi. Farklı bekleme süreleri ve reklam izleyerek enerji yenileme.
 
-- **Haftalık Liderlik Tablosu: Haftalık kazanılan XP'ye göre sıralama. Her Pazartesi otomatik sıfırlanan rekabetçi yapı.
+- Haftalık Liderlik Tablosu: Haftalık kazanılan XP'ye göre sıralama. Her Pazartesi otomatik sıfırlanan rekabetçi yapı.
 
-- **Quiz Motoru: Çoktan seçmeli, doğru/yanlış ve boşluk doldurma soru tipleri. İlk deneme başarısı takibi ve hatalı cevap puanlandırması.
+- Quiz Motoru: Çoktan seçmeli, doğru/yanlış ve boşluk doldurma soru tipleri. İlk deneme başarısı takibi ve hatalı cevap puanlandırması.
 
-- **Rol Bazlı Yetkilendirme: Admin, öğretmen ve öğrenci rolleri. Firestore güvenlik kuralları ile veri erişim kontrolü.
+- Rol Bazlı Yetkilendirme: Admin, öğretmen ve öğrenci rolleri. Firestore güvenlik kuralları ile veri erişim kontrolü.
 
-- **İçerik Yönetim Paneli: Adminler ve öğretmenler için ders ve soru ekleme, düzenleme ve silme özellikleri.
+- İçerik Yönetim Paneli: Adminler ve öğretmenler için ders ve soru ekleme, düzenleme ve silme özellikleri.
 
-- **Uygulama İçi Satın Alma (Simülasyon): VIP üyelik için Google Play arayüzü simülasyonu ile ödeme akışı deneyimi.
+- Uygulama İçi Satın Alma (Simülasyon): VIP üyelik için Google Play arayüzü simülasyonu ile ödeme akışı deneyimi.
 
-- **Kullanıcı Arayüzü: Yuvarlak hatlı bileşenler, dolgulu form alanları ve sade bir renk paleti ile mobil uyumlu tasarım.
+- Kullanıcı Arayüzü: Yuvarlak hatlı bileşenler, dolgulu form alanları ve sade bir renk paleti ile mobil uyumlu tasarım.
 
-- **Güvenlik: API anahtarları ve hassas veriler .gitignore ile korunmaktadır. KVKK standartlarına uygun veri gizliliği.
+- Güvenlik: API anahtarları ve hassas veriler .gitignore ile korunmaktadır. KVKK standartlarına uygun veri gizliliği.
