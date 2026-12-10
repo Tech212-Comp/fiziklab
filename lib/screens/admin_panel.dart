@@ -61,9 +61,14 @@ class _AdminPanelState extends State<AdminPanel> with SingleTickerProviderStateM
     setState(() => _isLoadingLessons = true);
     _lessons = await _lessonService.getAllLessons(forceRefresh: true);
     setState(() => _isLoadingLessons = false);
-    if (_lessons.isNotEmpty && _selectedLessonId.isEmpty) {
+
+    // Eğer seçili ders silinmişse veya geçersizse, listedeki ilk dersi seç
+    if (_lessons.isNotEmpty && !_lessons.any((l) => l.id == _selectedLessonId)) {
       _selectedLessonId = _lessons.first.id;
       _loadQuestions(_selectedLessonId);
+    } else if (_lessons.isEmpty) {
+      _selectedLessonId = '';
+      setState(() => _questions.clear()); // Ders kalmadıysa soruları temizle
     }
   }
 
@@ -261,7 +266,7 @@ class _AdminPanelState extends State<AdminPanel> with SingleTickerProviderStateM
 
                       // Soru Tipi (Modern Dropdown)
                       DropdownButtonFormField<String>(
-                        initialValue: _questionType,
+                        value: _questionType,
                         decoration: _inputDecoration('Soru Tipi', icon: Icons.category),
                         dropdownColor: Colors.white,
                         elevation: 8,
@@ -412,6 +417,10 @@ class _AdminPanelState extends State<AdminPanel> with SingleTickerProviderStateM
 
   Future<void> _deleteLesson(String id) async {
     await _lessonService.deleteLesson(id);
+    // Eğer silinen ders, o an seçili olan ders ise seçimi sıfırla ki hata vermesin
+    if (_selectedLessonId == id) {
+      _selectedLessonId = '';
+    }
     _loadLessons();
   }
 
@@ -489,7 +498,7 @@ class _AdminPanelState extends State<AdminPanel> with SingleTickerProviderStateM
                 padding: const EdgeInsets.all(16),
                 color: Colors.white,
                 child: DropdownButtonFormField<String>(
-                  initialValue: _selectedLessonId.isNotEmpty ? _selectedLessonId : null,
+                  value: _lessons.any((l) => l.id == _selectedLessonId) ? _selectedLessonId : null, // GÜVENLİ KONTROL
                   decoration: _inputDecoration('Ders Seçin', icon: Icons.book),
                   dropdownColor: Colors.white,
                   elevation: 8,
@@ -497,12 +506,14 @@ class _AdminPanelState extends State<AdminPanel> with SingleTickerProviderStateM
                   itemHeight: 60,
                   icon: const Icon(Icons.keyboard_arrow_down, color: Colors.blue),
                   items: _lessons.map((lesson) => DropdownMenuItem(
-                    value: lesson.id,
+                    value: lesson.id, // HATA BURADAYDI, DÜZELTİLDİ
                     child: Text(lesson.title, style: const TextStyle(fontWeight: FontWeight.w500)),
                   )).toList(),
                   onChanged: (value) {
-                    setState(() => _selectedLessonId = value!);
-                    _loadQuestions(value!);
+                    if (value != null) {
+                      setState(() => _selectedLessonId = value);
+                      _loadQuestions(value);
+                    }
                   },
                 ),
               ),

@@ -97,7 +97,6 @@ class UserService {
     }
   }
 
-  // İstatistikler
   Future<List<String>> getCompletedLessons() async {
     final data = await getUserData();
     if (data == null) return [];
@@ -115,7 +114,6 @@ class UserService {
     return data?['correctAnswers'] ?? 0;
   }
 
-  // Ders tamamlandı olarak işaretle
   Future<void> markLessonCompleted(String lessonId) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
@@ -130,7 +128,6 @@ class UserService {
     }
   }
 
-  // Quiz istatistiklerini güncelle
   Future<void> updateQuizStats({
     required int totalQuestions,
     required int correctAnswers,

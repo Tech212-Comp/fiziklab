@@ -3,10 +3,13 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'services/energy_service.dart';
 import 'services/user_service.dart';
+import 'services/leaderboard_service.dart';
 import 'screens/lesson_list.dart';
 import 'screens/admin_panel.dart';
 import 'screens/profile_page.dart';
+import 'screens/leaderboard_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -25,7 +28,6 @@ class _HomePageState extends State<HomePage> {
   bool _isEnergyChanging = false;
   bool _isLoading = true;
 
-  // Kullanıcı bilgileri
   String _userEmail = '';
   int _score = 0;
   int _streak = 0;
@@ -33,7 +35,6 @@ class _HomePageState extends State<HomePage> {
   bool _isVip = false;
   int _completedLessonsCount = 0;
 
-  // Rastgele fizik bilgisi
   static const List<String> _physicsFacts = [
     'Işık, boşlukta saniyede yaklaşık 299.792.458 metre hızla yayılır.',
     'Kara deliklerin olay ufku, ışığın bile kaçamadığı sınırdır.',
@@ -103,8 +104,7 @@ class _HomePageState extends State<HomePage> {
       _streak = data?['streak'] ?? 0;
       _level = (_score ~/ 100) + 1;
       _isVip = data?['isVip'] ?? false;
-      _completedLessonsCount =
-          (data?['completedLessons'] as List?)?.length ?? 0;
+      _completedLessonsCount = (data?['completedLessons'] as List?)?.length ?? 0;
     });
   }
 
@@ -185,7 +185,6 @@ class _HomePageState extends State<HomePage> {
       context,
       MaterialPageRoute(builder: (context) => const LessonListPage()),
     ).then((_) {
-      // Ders listesinden dönünce kullanıcı bilgilerini yenile
       _loadUserInfo();
     });
 
@@ -214,50 +213,100 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  // 🔥 GOOGLE PLAY VIP SATIN ALMA SİMÜLASYONU 🔥
   Future<void> _purchaseVip() async {
     final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await showDialog<bool>(
+
+    showModalBottomSheet(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('⭐ VIP Satın Al'),
-        content: const Text(
-          'VIP üyelik 30 gün boyunca geçerli olacak.\n\n'
-              '• Max enerji: 20\n'
-              '• Enerji yenilenmesi: 10 dakika\n\n'
-              'Onaylıyor musun?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('İptal'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Onayla'),
-          ),
-        ],
+      isDismissible: false,
+      enableDrag: false,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
+      builder: (BuildContext ctx) {
+        bool isProcessing = false;
+
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.android, color: Colors.green, size: 30),
+                      const SizedBox(width: 8),
+                      const Text('Google Play', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black87)),
+                      const Spacer(),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
+                    ],
+                  ),
+                  const Divider(),
+                  const SizedBox(height: 16),
+                  const Text('FizikLab VIP Üyelik', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  const Text('Aylık abonelik', style: TextStyle(color: Colors.grey)),
+                  const SizedBox(height: 16),
+                  const Text('₺49,99 / ay', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.blue)),
+                  const SizedBox(height: 8),
+                  const Text('Her ay otomatik olarak yenilenir. İstediğiniz zaman iptal edebilirsiniz.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.grey)),
+                  const SizedBox(height: 32),
+
+                  if (isProcessing)
+                    const Padding(
+                      padding: EdgeInsets.all(20.0),
+                      child: CircularProgressIndicator(),
+                    )
+                  else
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.green,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        onPressed: () async {
+                          setModalState(() => isProcessing = true);
+                          await Future.delayed(const Duration(seconds: 2));
+                          final success = await _userService.activateVip(days: 30);
+
+                          if (!context.mounted) return;
+                          Navigator.pop(ctx);
+                          if (!mounted) return;
+
+                          if (success) {
+                            messenger.showSnackBar(
+                              const SnackBar(
+                                content: Text('🎉 Ödeme Başarılı! VIP üyeliğiniz aktif edildi.'),
+                                backgroundColor: Colors.green,
+                              ),
+                            );
+                            _loadData();
+                            _loadUserInfo();
+                          } else {
+                            messenger.showSnackBar(
+                              const SnackBar(content: Text('❌ Ödeme sırasında bir hata oluştu.')),
+                            );
+                          }
+                        },
+                        child: const Text('1 tıkla satın al', style: TextStyle(fontSize: 18, color: Colors.white, fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                  const SizedBox(height: 16),
+                  const Text('Bu işlem Google Play üzerinden güvenle gerçekleştirilir.', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                ],
+              ),
+            );
+          },
+        );
+      },
     );
-
-    if (confirmed != true) return;
-
-    final success = await _userService.activateVip(days: 30);
-    if (!mounted) return;
-
-    if (success) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('🎉 VIP aktif! Artık 20 enerjin var.'),
-          backgroundColor: Colors.green,
-        ),
-      );
-      _loadData();
-      _loadUserInfo();
-    } else {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('❌ VIP aktif edilemedi.')),
-      );
-    }
   }
 
   void _showEnergyMenu() {
@@ -279,8 +328,7 @@ class _HomePageState extends State<HomePage> {
                     children: [
                       const Text(
                         '⚡ Enerji Merkezi',
-                        style:
-                        TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
                       ),
                       IconButton(
                         icon: const Icon(Icons.close),
@@ -296,10 +344,7 @@ class _HomePageState extends State<HomePage> {
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                           decoration: BoxDecoration(
                             color: isVip ? Colors.amber : Colors.grey.shade300,
                             borderRadius: BorderRadius.circular(12),
@@ -324,27 +369,20 @@ class _HomePageState extends State<HomePage> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.flash_on,
-                            color: Colors.orange, size: 30),
+                        const Icon(Icons.flash_on, color: Colors.orange, size: 30),
                         const SizedBox(width: 8),
                         Text(
                           '$_currentEnergy / $_maxEnergy Enerji',
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 20),
                   ListTile(
-                    leading:
-                    const Icon(Icons.star, color: Color(0xFFD4AF37)),
+                    leading: const Icon(Icons.star, color: Color(0xFFD4AF37)),
                     title: const Text('VIP Satın Al'),
-                    subtitle: const Text(
-                      '30 gün boyunca: max 20 enerji, 10 dakikada yenilenir.',
-                    ),
+                    subtitle: const Text('30 gün boyunca: max 20 enerji, 10 dakikada yenilenir.'),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                     onTap: () {
                       Navigator.pop(context);
@@ -352,12 +390,9 @@ class _HomePageState extends State<HomePage> {
                     },
                   ),
                   ListTile(
-                    leading: const Icon(Icons.play_circle_fill,
-                        color: Colors.red),
+                    leading: const Icon(Icons.play_circle_fill, color: Colors.red),
                     title: const Text('Reklam İzle +1 Enerji'),
-                    subtitle: const Text(
-                      '30 saniye simülasyon reklam izleyerek enerji kazan.',
-                    ),
+                    subtitle: const Text('30 saniye simülasyon reklam izleyerek enerji kazan.'),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                     onTap: () async {
                       final messenger = ScaffoldMessenger.of(context);
@@ -383,15 +418,11 @@ class _HomePageState extends State<HomePage> {
                       if (success) {
                         _loadData();
                         messenger.showSnackBar(
-                          const SnackBar(
-                              content: Text('🎉 +1 Enerji kazandın!')),
+                          const SnackBar(content: Text('🎉 +1 Enerji kazandın!')),
                         );
                       } else {
                         messenger.showSnackBar(
-                          const SnackBar(
-                            content:
-                            Text('⚠️ Bugün 3 reklam hakkını doldurdun!'),
-                          ),
+                          const SnackBar(content: Text('⚠️ Bugün 3 reklam hakkını doldurdun!')),
                         );
                       }
                     },
@@ -423,6 +454,16 @@ class _HomePageState extends State<HomePage> {
         title: const Text('FizikLab'),
         backgroundColor: Colors.blue,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.emoji_events, color: Colors.white),
+            tooltip: 'Liderlik Tablosu',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const LeaderboardScreen()),
+              );
+            },
+          ),
           GestureDetector(
             onTap: _showEnergyMenu,
             child: Padding(
@@ -464,7 +505,6 @@ class _HomePageState extends State<HomePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Kullanıcı kartı
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
@@ -512,29 +552,20 @@ class _HomePageState extends State<HomePage> {
                               children: [
                                 if (_isVip)
                                   Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 2,
-                                    ),
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                     decoration: BoxDecoration(
                                       color: Colors.white,
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: const Text(
                                       '⭐ VIP',
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.bold,
-                                      ),
+                                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
                                     ),
                                   ),
                                 const SizedBox(width: 6),
                                 Text(
                                   'Seviye $_level',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.white70,
-                                  ),
+                                  style: const TextStyle(fontSize: 12, color: Colors.white70),
                                 ),
                               ],
                             ),
@@ -548,16 +579,8 @@ class _HomePageState extends State<HomePage> {
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
                       _buildMiniStat(Icons.star, '$_score', 'Puan'),
-                      _buildMiniStat(
-                        Icons.local_fire_department,
-                        '$_streak',
-                        'Seri',
-                      ),
-                      _buildMiniStat(
-                        Icons.school,
-                        '$_completedLessonsCount',
-                        'Ders',
-                      ),
+                      _buildMiniStat(Icons.local_fire_department, '$_streak', 'Seri'),
+                      _buildMiniStat(Icons.school, '$_completedLessonsCount', 'Ders'),
                     ],
                   ),
                 ],
@@ -565,7 +588,51 @@ class _HomePageState extends State<HomePage> {
             ),
             const SizedBox(height: 20),
 
-            // Günlük hedef
+            // HAFTALIK SIRALAMAN KARTI
+            StreamBuilder<DocumentSnapshot>(
+              stream: FirebaseFirestore.instance
+                  .collection('leaderboard')
+                  .doc(weekIdFor(DateTime.now()))
+                  .collection('entries')
+                  .doc(FirebaseAuth.instance.currentUser?.uid)
+                  .snapshots(),
+              builder: (context, snapshot) {
+                int weeklyXp = 0;
+                if (snapshot.hasData && snapshot.data!.exists) {
+                  final data = snapshot.data!.data() as Map<String, dynamic>;
+                  weeklyXp = data['xp'] ?? 0;
+                }
+
+                return Card(
+                  elevation: 4,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(color: Colors.orange.shade200, width: 1),
+                  ),
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    leading: const Icon(Icons.leaderboard, color: Colors.orange, size: 36),
+                    title: const Text(
+                      'Haftalık Sıralaman',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                    ),
+                    subtitle: Text(
+                      'Bu hafta $weeklyXp XP kazandın. Daha yüksel!',
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => const LeaderboardScreen()),
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
+
+            const SizedBox(height: 20),
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -588,18 +655,12 @@ class _HomePageState extends State<HomePage> {
                       const SizedBox(width: 8),
                       const Text(
                         'Günlük Hedef',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                       ),
                       const Spacer(),
                       Text(
                         '${_completedLessonsCount >= 1 ? 1 : 0}/1',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: Colors.blue,
-                        ),
+                        style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blue),
                       ),
                     ],
                   ),
@@ -607,8 +668,7 @@ class _HomePageState extends State<HomePage> {
                   LinearProgressIndicator(
                     value: _completedLessonsCount >= 1 ? 1.0 : 0.0,
                     backgroundColor: Colors.grey.shade200,
-                    valueColor:
-                    const AlwaysStoppedAnimation<Color>(Colors.blue),
+                    valueColor: const AlwaysStoppedAnimation<Color>(Colors.blue),
                     minHeight: 8,
                     borderRadius: BorderRadius.circular(4),
                   ),
@@ -623,8 +683,6 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
             const SizedBox(height: 16),
-
-            // Rastgele fizik bilgisi
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -637,11 +695,7 @@ class _HomePageState extends State<HomePage> {
                 children: [
                   Row(
                     children: [
-                      Icon(
-                        Icons.lightbulb,
-                        color: Colors.purple.shade700,
-                        size: 20,
-                      ),
+                      Icon(Icons.lightbulb, color: Colors.purple.shade700, size: 20),
                       const SizedBox(width: 8),
                       Text(
                         'Biliyor muydun?',
@@ -654,16 +708,11 @@ class _HomePageState extends State<HomePage> {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    _randomFact,
-                    style: const TextStyle(fontSize: 14, height: 1.4),
-                  ),
+                  Text(_randomFact, style: const TextStyle(fontSize: 14, height: 1.4)),
                 ],
               ),
             ),
             const SizedBox(height: 20),
-
-            // Derslere başla
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
@@ -676,15 +725,11 @@ class _HomePageState extends State<HomePage> {
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   backgroundColor: Colors.blue,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
             ),
             const SizedBox(height: 12),
-
-            // Admin paneli
             FutureBuilder<bool>(
               future: _userService.isAdmin(),
               builder: (context, snapshot) {
@@ -695,9 +740,7 @@ class _HomePageState extends State<HomePage> {
                       onPressed: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(
-                            builder: (context) => const AdminPanel(),
-                          ),
+                          MaterialPageRoute(builder: (context) => const AdminPanel()),
                         );
                       },
                       icon: const Icon(Icons.admin_panel_settings),
@@ -725,16 +768,9 @@ class _HomePageState extends State<HomePage> {
         const SizedBox(height: 4),
         Text(
           value,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-          ),
+          style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
         ),
-        Text(
-          label,
-          style: const TextStyle(color: Colors.white70, fontSize: 11),
-        ),
+        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11)),
       ],
     );
   }

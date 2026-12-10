@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:cloud_firestore/cloud_firestore.dart'; // Firestore'a kayıt için eklendi
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -11,11 +11,12 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
+  final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isLoading = false;
 
-  // 🔥 GOOGLE İLE GİRİŞ
+  // GOOGLE İLE GİRİŞ
   Future<void> _signInWithGoogle() async {
     setState(() => _isLoading = true);
     try {
@@ -33,25 +34,29 @@ class _LoginPageState extends State<LoginPage> {
       );
 
       UserCredential userCredential = await FirebaseAuth.instance.signInWithCredential(credential);
+      final googleName = userCredential.user?.displayName ?? userCredential.user?.email?.split('@').first ?? 'Öğrenci';
+      await _createUserProfileIfNeeded(userCredential.user, googleName);
 
-      // Eğer Google ile ilk kez giriş yapıyorsa Firestore'da profilini oluştur
-      await _createUserProfileIfNeeded(userCredential.user);
+      // Yönlendirme yok! main.dart -> AuthGate halledecek.
 
-    } on FirebaseAuthException catch (e) {
+    } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message ?? 'Google girişi başarısız')),
+        SnackBar(content: Text('Google giriş hatası: $e'), backgroundColor: Colors.red),
       );
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  // 🔥 E-POSTA İLE GİRİŞ
+  // E-POSTA İLE GİRİŞ
   Future<void> _login() async {
-    if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text.trim();
+
+    if (email.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Lütfen e-posta ve şifrenizi girin')),
+        const SnackBar(content: Text('Lütfen e-posta ve şifrenizi girin'), backgroundColor: Colors.orange),
       );
       return;
     }
@@ -59,24 +64,49 @@ class _LoginPageState extends State<LoginPage> {
     setState(() => _isLoading = true);
     try {
       await FirebaseAuth.instance.signInWithEmailAndPassword(
-        email: _emailController.text.trim(),
-        password: _passwordController.text.trim(),
+        email: email,
+        password: password,
       );
+
+      // Yönlendirme yok! main.dart -> AuthGate halledecek.
+
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
+      String errorMsg = 'Giriş başarısız.';
+      if (e.code == 'user-not-found') errorMsg = 'Bu e-posta ile kayıtlı kullanıcı bulunamadı.';
+      if (e.code == 'wrong-password') errorMsg = 'Hatalı şifre girdiniz.';
+      if (e.code == 'invalid-email') errorMsg = 'Geçersiz e-posta formatı.';
+      if (e.code == 'invalid-credential') errorMsg = 'E-posta veya şifre hatalı.';
+
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message ?? 'Giriş başarısız')),
+        SnackBar(content: Text(errorMsg), backgroundColor: Colors.red),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Beklenmeyen hata: $e'), backgroundColor: Colors.red),
       );
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  // 🔥 YENİ KAYIT OL
+  // YENİ KAYIT OL
   Future<void> _register() async {
-    if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
+    final name = _nameController.text.trim();
+    final email = _emailController.text.trim();
+    final password = _passwordController.text.trim();
+
+    if (name.isEmpty || email.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Lütfen e-posta ve şifrenizi girin')),
+        const SnackBar(content: Text('Lütfen isim, e-posta ve şifrenizi girin'), backgroundColor: Colors.orange),
+      );
+      return;
+    }
+
+    if (password.length < 6) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Şifreniz en az 6 karakter olmalıdır'), backgroundColor: Colors.orange),
       );
       return;
     }
@@ -84,32 +114,39 @@ class _LoginPageState extends State<LoginPage> {
     setState(() => _isLoading = true);
     try {
       UserCredential userCredential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
-        email: _emailController.text.trim(),
-        password: _passwordController.text.trim(),
+        email: email,
+        password: password,
       );
 
-      // Yeni kullanıcı için Firestore'da profil oluştur
-      await _createUserProfileIfNeeded(userCredential.user);
+      await _createUserProfileIfNeeded(userCredential.user, name);
 
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Hesabınız başarıyla oluşturuldu!')),
-      );
+      // Yönlendirme yok! main.dart -> AuthGate halledecek.
+
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
+      String errorMsg = 'Kayıt başarısız.';
+      if (e.code == 'email-already-in-use') errorMsg = 'Bu e-posta adresi zaten kullanımda.';
+      if (e.code == 'weak-password') errorMsg = 'Şifre çok zayıf.';
+      if (e.code == 'invalid-email') errorMsg = 'Geçersiz e-posta formatı.';
+
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message ?? 'Kayıt başarısız')),
+        SnackBar(content: Text(errorMsg), backgroundColor: Colors.red),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Beklenmeyen hata: $e'), backgroundColor: Colors.red),
       );
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  // 🔥 ŞİFREMİ UNUTTUM
+  // ŞİFREMİ UNUTTUM
   Future<void> _resetPassword() async {
     if (_emailController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Lütfen e-posta adresinizi girin')),
+        const SnackBar(content: Text('Lütfen e-posta adresinizi girin'), backgroundColor: Colors.orange),
       );
       return;
     }
@@ -119,30 +156,30 @@ class _LoginPageState extends State<LoginPage> {
       await FirebaseAuth.instance.sendPasswordResetEmail(email: _emailController.text.trim());
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Şifre sıfırlama bağlantısı e-postanıza gönderildi.')),
+        const SnackBar(content: Text('Şifre sıfırlama bağlantısı e-postanıza gönderildi.'), backgroundColor: Colors.green),
       );
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message ?? 'İşlem başarısız')),
+        SnackBar(content: Text(e.message ?? 'İşlem başarısız'), backgroundColor: Colors.red),
       );
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  // 🔥 YENİ KULLANICI İÇİN FIRESTORE'DA PROFİL OLUŞTURMA
-  Future<void> _createUserProfileIfNeeded(User? user) async {
+  // FIRESTORE'DA PROFİL OLUŞTURMA
+  Future<void> _createUserProfileIfNeeded(User? user, String name) async {
     if (user == null) return;
 
     final docRef = FirebaseFirestore.instance.collection('users').doc(user.uid);
     final docSnap = await docRef.get();
 
-    // Eğer kullanıcı veritabanında yoksa (ilk kez giriş yapıyorsa) oluştur
     if (!docSnap.exists) {
       await docRef.set({
         'email': user.email,
-        'role': 'user', // Varsayılan rol
+        'displayName': name,
+        'role': 'student',
         'isVip': false,
         'maxEnergy': 10,
         'energy': 10,
@@ -162,65 +199,71 @@ class _LoginPageState extends State<LoginPage> {
       appBar: AppBar(title: const Text('FizikLab Giriş')),
       body: Padding(
         padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            TextField(
-              controller: _emailController,
-              decoration: const InputDecoration(labelText: 'E-posta'),
-              keyboardType: TextInputType.emailAddress,
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _passwordController,
-              decoration: const InputDecoration(labelText: 'Şifre'),
-              obscureText: true,
-            ),
-            const SizedBox(height: 10),
-
-            // Şifremi Unuttum Butonu
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: _isLoading ? null : _resetPassword,
-                child: const Text('Şifremi Unuttum'),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const SizedBox(height: 40),
+              TextField(
+                controller: _nameController,
+                decoration: const InputDecoration(labelText: 'Adınız (Kayıt için)'),
               ),
-            ),
-            const SizedBox(height: 10),
-
-            _isLoading
-                ? const CircularProgressIndicator()
-                : ElevatedButton(
-              onPressed: _login,
-              child: const Text('Giriş Yap'),
-            ),
-            const SizedBox(height: 10),
-
-            // Kayıt Ol Butonu
-            _isLoading
-                ? const SizedBox.shrink()
-                : OutlinedButton(
-              onPressed: _register,
-              child: const Text('Yeni Hesap Oluştur'),
-            ),
-            const SizedBox(height: 20),
-
-            // Google ile Giriş
-            _isLoading
-                ? const SizedBox.shrink()
-                : OutlinedButton.icon(
-              onPressed: _signInWithGoogle,
-              icon: Image.asset(
-                'assets/images/google_logo.png',
-                height: 24,
-                width: 24,
+              const SizedBox(height: 10),
+              TextField(
+                controller: _emailController,
+                decoration: const InputDecoration(labelText: 'E-posta'),
+                keyboardType: TextInputType.emailAddress,
               ),
-              label: const Text('Google ile Giriş Yap'),
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _passwordController,
+                decoration: const InputDecoration(labelText: 'Şifre'),
+                obscureText: true,
               ),
-            ),
-          ],
+              const SizedBox(height: 10),
+
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: _isLoading ? null : _resetPassword,
+                  child: const Text('Şifremi Unuttum'),
+                ),
+              ),
+              const SizedBox(height: 10),
+
+              _isLoading
+                  ? const CircularProgressIndicator()
+                  : ElevatedButton(
+                onPressed: _login,
+                child: const Text('Giriş Yap'),
+              ),
+              const SizedBox(height: 10),
+
+              _isLoading
+                  ? const SizedBox.shrink()
+                  : OutlinedButton(
+                onPressed: _register,
+                child: const Text('Yeni Hesap Oluştur'),
+              ),
+              const SizedBox(height: 20),
+
+              _isLoading
+                  ? const SizedBox.shrink()
+                  : OutlinedButton.icon(
+                onPressed: _signInWithGoogle,
+                icon: Image.asset(
+                  'assets/images/google_logo.png',
+                  height: 24,
+                  width: 24,
+                ),
+                label: const Text('Google ile Giriş Yap'),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                ),
+              ),
+              const SizedBox(height: 40),
+            ],
+          ),
         ),
       ),
     );
