@@ -7,20 +7,21 @@
 ## 📌 Proje Hakkında
 Bu proje, işletmelerin stok takibini, cari hesaplarını ve ürün giriş-çıkışlarını anlık olarak yönetebilmesi için geliştirilmiş çapraz platform bir masaüstü uygulamasıdır.
 
-- **Canlı Demo / Yayın:** [Varsa Web Linki veya Demo Videosu Linki]
-- **Geliştirici:** Abdülbaki Kağıt
 
----
+- **Geliştirici:** Abdülbaki Kağıt 
 
-## 🖼️ Uygulama Ekran Görüntüleri
+👨‍💻 Neler Yaptık?
 
-### 1. Ana Kontrol Paneli (Dashboard)
-![Dashboard Ekran Görüntüsü](https://raw.githubusercontent.com/kullanici-adi/repo-adi/main/images/dashboard.png)
-*Özet satış grafikleri, kritik stok uyarıları ve günlük ciro analizi.*
+Flutter ve Firebase kullanarak uçtan uca bir mobil uygulama geliştirdik.
 
-### 2. Stok ve Envanter Yönetimi
-![Stok Sayfası](https://raw.githubusercontent.com/kullanici-adi/repo-adi/main/images/inventory.png)
-*Barkod tarama destekli hızlı ürün ekleme ve SQLite tabanlı arama ekranı.*
+Öğrenciler için enerji sistemi, haftalık XP tabanlı liderlik tablosu ve reklam/VIP gelir modeli kurguladık.
+
+Öğretmenlerin ve adminlerin içerik ekleyebildiği, öğrencilerin ise sadece kendi verilerini görebildiği güvenli bir rol yönetimi (RBAC) mimarisi kurduk.
+
+Projemizin kaynak kodlarını GitHub'da açık hale getirdik. Geliştirici arkadaşlar inceleyebilir:
+🔗 https://github.com/Tech212-Comp/fiziklab
+
+Bu zorlu süreçte emeği geçen ekip arkadaşlarım Ahmet Büyükgüçlü ve Muhammet Eren Blut'a teşekkürler!
 
 ---
 
@@ -40,9 +41,3 @@ Bu proje, işletmelerin stok takibini, cari hesaplarını ve ürün giriş-çık
 3. **Gelişmiş Raporlama:** Excel ve PDF formatında otomatik fatura/stok çıktısı oluşturma.
 
 ---
-
-## 📬 İletişim & Detaylı Bilgi
-Projeyi inceleyen şirket yetkilileri veya akademisyenler, kaynak kodların belirli bölümlerini veya canlı demoyu incelemek isterlerse benimle iletişime geçebilirler:
-
-- **E-posta:** ornek@email.com
-- **LinkedIn:** linkedin.com/in/kullanici-adi
