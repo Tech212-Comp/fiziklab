@@ -26,10 +26,19 @@ Bu zorlu süreçte emeği geçen ekip arkadaşlarım Ahmet Büyükgüçlü ve Mu
 
 ## 🛠️ Kullanılan Teknolojiler
 
-- **Frontend / UI:** React, Tailwind CSS
-- **Masaüstü Mimari:** Electron, Node.js
-- **Veritabanı:** SQLite (Yerel, yüksek performanslı veritabanı)
-- **Araçlar & Kütüphaneler:** Chart.js, IPC Main/Renderer Pattern
+- Mobil Uygulama: Flutter, Dart
+
+- Arka Plan ve Veritabanı: Firebase (Cloud Firestore - NoSQL)
+
+- Kimlik Doğrulama: Firebase Authentication (E-posta/Şifre ve Google Sign-In)
+
+- Güvenlik: Firestore Güvenlik Kuralları (Role-Based Access Control)
+
+- Yerelleştirme: Flutter Localizations (Türkçe dil desteği)
+
+- Sürüm Kontrolü: Git, GitHub
+
+- Geliştirme Ortamı: Android Studio / VS Code
 
 ---
 
