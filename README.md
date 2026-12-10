@@ -1,8 +1,5 @@
-# 🚀 Akıllı Stok ve Depo Yönetim Sistemi (TechCompanyStore)
+# FizikLab
 
-> **İnceleme Uyarısı:** Bu repo, projenin mimarisini, kullanılan teknolojileri ve ekran görüntülerini sergilemek amacıyla **Public (Açık)** olarak sunulmaktadır. Kaynak kodlar ticari/gizlilik nedenleriyle özel (Private) depoda tutulmaktadır.
-
----
 
 ## 📌 Proje Hakkında
 Fiziklab kısa öz şekilde ve hızlıca öğrenip hızlı quizler ile çabuk öğrenip leaderboarda ilk sıralara yerleşme.
